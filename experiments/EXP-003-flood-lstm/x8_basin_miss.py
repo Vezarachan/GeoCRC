@@ -9,7 +9,7 @@ Per region: basins, median floods per basin, share of basins above alpha (all ba
 Map: gauge outlets coloured by miss share (grey at alpha), level-3 regions outlined.
 
     python x8_basin_miss.py
-Outputs: x8_basin_miss.csv (per basin), x8_basin_miss_regions.csv (per region), figures/supp_basin_miss.{pdf,png}.
+Outputs: x8_basin_miss.csv (per basin), x8_basin_miss_regions.csv (per region), figures/figS_basin-misses.{pdf,png}.
 """
 from __future__ import annotations
 import sys
@@ -63,26 +63,33 @@ def draw(P):
     import geopandas as gpd
     import matplotlib.pyplot as plt
     from matplotlib.colors import TwoSlopeNorm
-    from regimecrc.figstyle import style, DIV
-    style()
+    from regimecrc.figstyle import style, DIV, BODY_PT, SMALL_PT
+    style()                                       # house standard: printed at full width (180 mm), sizes literal
     h = pd.concat([gpd.read_file(R.DATA / "hydrobasins" / f"hybas_{r}_lev03_v1c.shp") for r in ("na", "ar")])
     h = h[h.HYBAS_ID.astype(str).isin(P.region.unique())].to_crs("ESRI:102008")
     h["geometry"] = h.geometry.simplify(4000)
     pts = gpd.GeoDataFrame(P, geometry=gpd.points_from_xy(P.gauge_lon, P.gauge_lat), crs=4326).to_crs("ESRI:102008")
     pts = pts.sort_values("floods")
-    fig, ax = plt.subplots(figsize=(5.2, 4.9))
-    fig.subplots_adjust(left=0.01, right=0.99, top=0.99, bottom=0.13)
+    size = lambda n: 7 + 2.0 * np.minimum(n, 40)  # dot area (pt^2) from the number of floods, capped at 40
+    fig = plt.figure(figsize=(7.09, 5.6))
+    ax = fig.add_axes([0.06, 0.01, 0.74, 0.98])   # map left, keys in the right column
     h.plot(ax=ax, facecolor="#F7F7F7", edgecolor="#555", lw=0.5)
     norm = TwoSlopeNorm(vmin=0, vcenter=ALPHA, vmax=1)
-    ax.scatter(pts.geometry.x, pts.geometry.y, c=pts.miss, cmap=DIV, norm=norm, s=4 + 1.2 * pts.floods.clip(upper=40),
-               edgecolor="#333", linewidth=0.2, zorder=3)
+    ax.scatter(pts.geometry.x, pts.geometry.y, c=pts.miss, cmap=DIV, norm=norm, s=size(pts.floods),
+               edgecolor="#333", linewidth=0.3, zorder=3)
     ax.set_axis_off(); ax.set_aspect("equal")
-    cax = fig.add_axes([0.25, 0.085, 0.50, 0.02])
-    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=DIV), cax=cax, orientation="horizontal")
-    cb.set_ticks([0, ALPHA, 0.5, 1]); cb.set_ticklabels(["0", "α = 0.3", "0.5", "1"]); cb.ax.tick_params(labelsize=6)
-    cb.set_label("share of the basin's floods not warned, 2007-2018", fontsize=6.5)
+    cax = fig.add_axes([0.83, 0.42, 0.018, 0.50])
+    cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=DIV), cax=cax)
+    cb.set_ticks([0, ALPHA, 0.5, 1]); cb.set_ticklabels(["0", "α = 0.3", "0.5", "1"])
+    cb.ax.tick_params(labelsize=SMALL_PT, length=2); cb.ax.minorticks_off()
+    cb.set_label("share of the basin's floods not warned, 2007–2018", fontsize=BODY_PT, labelpad=4)
+    ns = [5, 10, 20, 40]
+    hs = [plt.scatter([], [], s=size(n), facecolor="#D9D9D9", edgecolor="#333", linewidth=0.3) for n in ns]
+    fig.legend(hs, [f"{n}" if n < 40 else f"≥ {n}" for n in ns], title="floods per basin", loc="upper left",
+               bbox_to_anchor=(0.815, 0.33), fontsize=SMALL_PT, title_fontsize=BODY_PT, labelspacing=0.9,
+               handletextpad=0.8, borderaxespad=0, alignment="left")
     for ext in ("pdf", "png"):
-        fig.savefig(ROOT / "figures" / f"supp_basin_miss.{ext}", dpi=300)
+        fig.savefig(ROOT / "figures" / f"figS_basin-misses.{ext}", dpi=300)
 
 
 if __name__ == "__main__":

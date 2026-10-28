@@ -1,5 +1,5 @@
 """Method figure for Section 2 (2026-10-26): standard CRC vs GeoCRC on simulated events in four abstract regions
-(illustrative numbers, seeded; no particular hazard). Draft of Figure 2: since 2026-10-27 figures/method.pdf is
+(illustrative numbers, seeded; no particular hazard). Draft of Figure 2: since 2026-10-27 figures/fig_method.pdf is
 the hand-edited version (Affinity), so this script writes only out/method_draft.*.
 
 Regions A, B and C have n = 10 past units (region-periods), region D only 2; every unit holds exactly 3 events. An
@@ -23,7 +23,7 @@ import numpy as np
 
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent / "out"   # never figures/: hand-edited
 
-# Text sizes as printed in Figure 1 (figures/concept.pdf): it is 1060 pt wide, this figure 7.2 in, and both are set at
+# Text sizes as printed in Figure 1 (figures/fig_concept.pdf): it is 1060 pt wide, this figure 7.2 in, and both are set at
 # the text width, so concept's 12 pt labels, 11 pt minor labels and 20 pt panel titles scale by K.
 K = 7.2 * 72 / 1060.08
 BASE, SMALL, TITLE = 12 * K, 11 * K, 20 * K                      # 5.9, 5.4 and 9.8 pt

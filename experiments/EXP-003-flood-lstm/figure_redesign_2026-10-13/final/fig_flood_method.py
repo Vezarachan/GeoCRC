@@ -12,9 +12,8 @@ from PIL import Image
 from common import *
 OUT, EXP, SHP, CUR = paths()
 sys.path.insert(0, os.path.join(EXP, "..", "..", "src"))
-from regimecrc.figstyle import price_panel, head_font, head_dx, HEAD_PT
-HS = HEAD_PT / 0.93                      # printed at 0.93 of the text width, so headers match Figures 1 and 2 in print
-LEG, CB = 6.4 / 0.93, 6.0 / 0.93          # legend and colour-bar text, same printed size as in the other method figures
+from regimecrc.figstyle import price_panel, head_font, head_dx, HEAD_PT, BODY_PT, SMALL_PT
+HS = HEAD_PT                             # printed at full width (180 mm), so sizes are literal (house standard 2026-10-28)
 style()
 u, sw, h = load(EXP, SHP)
 study = h[h.region.isin(u.region.unique())]
@@ -27,8 +26,8 @@ mreg = u[(u.scheme == "RegimeCRC (HydroBASINS)") & (u.alpha == ALPHA) & (u.wy ==
 mnat = float(u[(u.scheme == "Global CRC") & (u.alpha == ALPHA) & (u.wy == YEAR)].m.iloc[0])
 CURVES, EXAMPLE = f"{EXP}/fig_extract_curves.csv", f"{EXP}/fig_extract_example.csv"
 
-fig = plt.figure(figsize=(7.09, 6.7))
-G = fig.add_gridspec(2, 1, height_ratios=[0.74, 1.14], left=0.02, right=0.985, top=0.94, bottom=0.05, hspace=0.28)
+fig = plt.figure(figsize=(7.09, 7.2))
+G = fig.add_gridspec(2, 1, height_ratios=[0.74, 1.14], left=0.02, right=0.985, top=0.945, bottom=0.05, hspace=0.28)
 r1 = G[0].subgridspec(1, 2, width_ratios=[0.8, 1.2], wspace=0.08)
 r2 = G[1].subgridspec(1, 2, width_ratios=[1.5, 0.85], wspace=0.10)
 
@@ -43,7 +42,7 @@ def head(ax, L, title, sub=None, y=1.0, dy=0.075, x=0.0):
     t0 = ax.text(x, y, L, transform=ax.transAxes, fontproperties=head_font(True, HS), va="bottom")
     tt = ax.text(x, y, title, transform=offset_copy(ax.transAxes, fig=fig, x=head_dx(HS), units="points"),
                  fontproperties=head_font(False, HS), va="bottom")
-    ts = ax.text(x, y - dy, sub, transform=offset_copy(ax.transAxes, fig=fig, x=head_dx(HS), units="points"), fontsize=5.8,
+    ts = ax.text(x, y - dy, sub, transform=offset_copy(ax.transAxes, fig=fig, x=head_dx(HS), units="points"), fontsize=SMALL_PT,
                  color="#555", va="top", linespacing=1.3) if sub else None   # multi-line subtitles hang downwards
     HEADS[L] = (ax, x, (t0, tt, ts))
 
@@ -73,16 +72,17 @@ LAB = {"7030049270": (-650e3, -150e3), "7030047060": (0, 0), "7030073620": (-700
 for reg, (name, col) in SHOW.items():                       # outlined in the region colour of b, and named
     d[d.region == reg].boundary.plot(ax=ax, color=col, linewidth=1.3)
     c_ = d[d.region == reg].geometry.iloc[0].representative_point(); dx, dy = LAB[reg]
-    ax.text(c_.x + dx, c_.y + dy, name, fontsize=5.6, fontweight="bold", color="#222", ha="center", va="center", zorder=6,
+    ax.text(c_.x + dx, c_.y + dy, name, fontsize=SMALL_PT, fontweight="bold", color="#222", ha="center", va="center", zorder=6,
             path_effects=[pe.withStroke(linewidth=1.8, foreground="white")])
 head(ax, "a", "17 regions, each with its own λ", y=1.07)   # explanations live in the caption
 cax = ax.inset_axes([0.55, -0.10, 0.40, 0.03])
 cb = fig.colorbar(mpl.cm.ScalarMappable(norm=nm, cmap=cm), cax=cax, orientation="horizontal")
-cb.ax.tick_params(labelsize=CB - 0.2, length=2); cb.set_ticks([0.25, 0.5, 0.75])
+cb.ax.tick_params(labelsize=SMALL_PT, length=2); cb.set_ticks([0.25, 0.5, 0.75]); cb.ax.minorticks_off()
 cb.ax.axvline(mnat, color=BAD, lw=1.2)
-cb.ax.text(0.0, 1.7, "λ (smaller = alerts earlier)", fontsize=CB, va="bottom", transform=cb.ax.transAxes)
-cb.ax.text(mnat, -2.5, f"▲ standard CRC: λ = {mnat:.2f}", color=BAD, fontsize=CB - 0.2, ha="center", va="top",
-           transform=cb.ax.get_xaxis_transform())
+cb.ax.text(0.0, 1.7, "λ (smaller = more alerts)", fontsize=BODY_PT, va="bottom", transform=cb.ax.transAxes)
+# note under the tick labels (offset in points, so it clears them at any size); no ▲ glyph: Aptos has none
+cb.ax.annotate(f"standard CRC: λ = {mnat:.2f}", xy=(mnat, 0), xycoords=cb.ax.get_xaxis_transform(), xytext=(0, -13.5),
+               textcoords="offset points", color=BAD, fontsize=SMALL_PT, ha="center", va="top")
 
 # ---------------- b: choosing m from earlier years ----------------
 if os.path.exists(CURVES):
@@ -99,17 +99,18 @@ if os.path.exists(CURVES):
         a.axhline(ALPHA, color=ALPHA_RED, lw=0.7, ls="--")
         a.axvline(mnat, color="#777", lw=0.8, ls=":")
         mr = mreg[reg]; a.scatter([mr], [ALPHA], s=14, color=col, zorder=5)
-        a.text(mr, ALPHA + 0.04, f"λ = {mr:.2f}", color=col, fontsize=5.6, ha="center", fontweight="bold", zorder=6,
+        a.text(mr, ALPHA + 0.04, f"λ = {mr:.2f}", color=col, fontsize=SMALL_PT, ha="center", fontweight="bold", zorder=6,
                bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none", alpha=0.85))
         a.set_xscale("log"); a.set_xlim(0.1, 2); a.set_ylim(0, 1)
-        a.set_xticks([0.1, 0.3, 1]); a.set_xticklabels(["0.1", "0.3", "1"]); a.tick_params(labelsize=5.4)
-        a.set_title(name, fontsize=6.2, color=col, fontweight="bold", pad=2, loc="left")
+        a.set_xticks([0.1, 0.3, 1]); a.set_xticklabels(["0.1", "0.3", "1"]); a.tick_params(labelsize=SMALL_PT)
+        a.xaxis.set_minor_formatter(mpl.ticker.NullFormatter())
+        a.set_title(name, fontsize=BODY_PT, color=col, fontweight="bold", pad=2, loc="left")
         if i:
             a.set_yticklabels([])
         else:
-            a.set_ylabel("share of floods not warned", fontsize=5.8)
-    axs[1].set_xlabel("alert multiplier λ   (← more alerts  |  fewer alerts →)", fontsize=5.8)
-    axs[2].text(mnat * 0.95, 0.95, f"standard CRC\nλ = {mnat:.2f}", fontsize=5.0, color="#666", va="top", ha="right",
+            a.set_ylabel("share of floods not warned", fontsize=BODY_PT)
+    axs[1].set_xlabel("alert multiplier λ   (← more alerts  |  fewer alerts →)", fontsize=BODY_PT)
+    axs[2].text(mnat * 0.95, 0.95, f"standard CRC\nλ = {mnat:.2f}", fontsize=SMALL_PT, color="#666", va="top", ha="right",
                 bbox=dict(boxstyle="square,pad=0.1", fc="white", ec="none", alpha=0.85))
     head(axs[0], "b", "Choosing λ from the region's earlier years", y=1.08)
 else:
@@ -132,7 +133,7 @@ else:
 GMAX = max(2.6, np.nanmax(q[dd >= 1]) * 1.08)
 obs = np.nanmax(q[(dd >= 1) & (dd <= 3)])
 rules = [(RULES[0], 1.0, False), (RULES[1], m_nat, False), (RULES[2], m_reg, True)]
-gc = r2[0].subgridspec(5, 3, width_ratios=[1.25, 1.3, 0.5], height_ratios=[0.12, 2.0, 1, 1, 1], wspace=0.10,
+gc = r2[0].subgridspec(5, 3, width_ratios=[1.25, 1.3, 0.5], height_ratios=[0.12, 1.7, 1, 1, 1], wspace=0.10,
                        hspace=0.62)
 hc = fig.add_subplot(gc[0, :]); hc.axis("off")
 head(hc, "c", "One evening, same forecast, three rules", sub, y=0.13, dy=0.5)
@@ -141,20 +142,19 @@ items = [(Line2D([], [], marker="o", ls="", mfc="white", mec=KNOWN, mew=1.0, ms=
          (Line2D([], [], marker="D", ls="", color=KNOWN, ms=3.5), "observed, next 3 days"),
          (Line2D([], [], marker="|", ls="", color="#333", ms=8, mew=1.5), "alert level of the rule"),
          (Rectangle((0, 0), 1, 1, color=ZONE), "flood")]
-k.legend([i[0] for i in items], [i[1] for i in items], loc="upper left", fontsize=LEG, handlelength=1.1,
+k.legend([i[0] for i in items], [i[1] for i in items], loc="upper left", fontsize=BODY_PT, handlelength=1.1,
          borderaxespad=0, labelspacing=0.3, bbox_to_anchor=(0, 1.0))
-k.text(0.0, 0.0, "ALERT if forecast ≥ alert level", fontsize=5.7, fontweight="bold", transform=k.transAxes)
 ax = fig.add_subplot(gc[1, 1])
 ax.add_patch(Rectangle((0, 1), 3.6, 50, color=ZONE, lw=0, zorder=0))
 ax.axhline(1, color=ZONE_TXT, lw=0.7, zorder=1)                        # flow = flood level (observed 2-year flow)
-ax.text(-3.1, 1.05, "flood level", color=ZONE_TXT, fontsize=5.2, va="bottom")
+ax.text(-3.1, 1.05, "flood level", color=ZONE_TXT, fontsize=SMALL_PT, va="bottom")
 ax.plot(dd[dd <= 0], q[dd <= 0], color=KNOWN, lw=1.1, zorder=3); ax.plot(dd[dd >= 0], q[dd >= 0], color=LATER, lw=1.0)
 ax.axvline(0, color="#555", lw=0.6); ax.set_xlim(-3.2, 3.6); ax.set_ylim(0, GMAX * 1.05); ax.set_yticks([])
-ax.set_xticks([0, 1, 2, 3]); ax.set_xticklabels(["t", "+1", "+2", "+3"]); ax.tick_params(labelsize=5.4)
-ax.set_title("observed flow", fontsize=5.9, loc="left", pad=1.5, fontweight="bold")
-ax.text(-0.1, GMAX * 0.95, "decide\nhere", fontsize=5.2, ha="right", va="top")
+ax.set_xticks([0, 1, 2, 3]); ax.set_xticklabels(["t", "+1", "+2", "+3"]); ax.tick_params(labelsize=SMALL_PT)
+ax.set_title("observed flow", fontsize=BODY_PT, loc="left", pad=1.5, fontweight="bold")
+ax.text(-0.1, GMAX * 0.95, "decide\nhere", fontsize=SMALL_PT, ha="right", va="top")
 oh = fig.add_subplot(gc[1, 2]); oh.axis("off")
-oh.text(0.0, 0.0, "outcome", fontsize=5.8, fontweight="bold", color="#444", transform=oh.transAxes)
+oh.text(0.0, 0.0, "outcome", fontsize=BODY_PT, fontweight="bold", color="#444", transform=oh.transAxes)
 fday = int(dd[(dd >= 1) & (q >= 1)][0]) if ((dd >= 1) & (q >= 1)).any() else None
 for r, (name, m, geo) in enumerate(rules, start=1):
     lev = m * q2p; alert = fc >= lev
@@ -165,32 +165,28 @@ for r, (name, m, geo) in enumerate(rules, start=1):
     g.scatter([fc], [0], s=18, facecolor="white", edgecolor=KNOWN, linewidth=1.0, zorder=5)
     g.scatter([obs], [0], s=11, marker="D", color=KNOWN, zorder=5)
     g.set_yticks([]); g.spines["left"].set_visible(False); g.set_xticks([0, 1, 2])
-    g.tick_params(axis="x", labelsize=5.0, length=2)
+    g.tick_params(axis="x", labelsize=SMALL_PT, length=2)
     if r < 3:
         g.set_xticklabels([])
     else:
-        g.set_xlabel("flow ÷ flood level", fontsize=5.2, labelpad=1)
-    g.set_title(name if m == 1 else f"{name}, λ = {m:.2f}", fontsize=5.7, loc="left", pad=1, fontweight="bold",
+        g.set_xlabel("flow ÷ flood level", fontsize=BODY_PT, labelpad=1)
+    g.set_title(name if m == 1 else f"{name}, λ = {m:.2f}", fontsize=BODY_PT, loc="left", pad=1.5, fontweight="bold",
                 color=GEO_BLUE if geo else "#444")
-    if geo and fc < obs:
-        g.annotate("", xy=(obs - 0.08, -0.3), xytext=(fc + 0.08, -0.3),
-                   arrowprops=dict(arrowstyle="->", color="#555", lw=0.5))
-        g.text((fc + obs) / 2, -0.42, "forecast too low", fontsize=5.0, color="#555", ha="center", va="top")
     a = fig.add_subplot(gc[r + 1, 1], sharex=ax); a.set_ylim(0, 1); a.set_yticks([]); a.spines["left"].set_visible(False)
     if alert:
         a.add_patch(Rectangle((0, 0.2), 3, 0.6, color=GEO_BLUE, lw=0, zorder=1))
-        a.text(1.35, 0.5, "ALERT", color="white", fontsize=5.6, fontweight="bold", va="center")
+        a.text(1.35, 0.5, "ALERT", color="white", fontsize=BODY_PT, fontweight="bold", va="center")
     else:
-        a.text(1.35, 0.5, "no alert", color=GREY, fontsize=5.4, va="center")
+        a.text(1.35, 0.5, "no alert", color=GREY, fontsize=BODY_PT, va="center")
     if fday is not None:
         a.scatter([fday], [0.5], s=18, marker="v", color=ZONE_TXT, zorder=3, edgecolor="white", linewidth=0.5)
         if r == 1:
-            a.text(fday, 0.9, "flood", color=ZONE_TXT, fontsize=5.0, ha="center", va="bottom")
-    a.axvline(0, color="#555", lw=0.6); a.tick_params(axis="x", labelbottom=(r == 3), labelsize=5.4)
+            a.text(fday, 0.9, "flood", color=ZONE_TXT, fontsize=SMALL_PT, ha="center", va="bottom")
+    a.axvline(0, color="#555", lw=0.6); a.tick_params(axis="x", labelbottom=(r == 3), labelsize=SMALL_PT)
     hit = fday is not None
     o = fig.add_subplot(gc[r + 1, 2]); o.axis("off")
-    txt = ("warned ✓" if alert else "missed ✗") if hit else ("false alarm" if alert else "quiet")
-    o.text(0.0, 0.5, txt, color=OKC if (alert and hit) else BAD, fontsize=6.0, fontweight="bold", va="center",
+    txt = ("warned ✓" if alert else "missed ×") if hit else ("false alarm" if alert else "quiet")
+    o.text(0.0, 0.5, txt, color=OKC if (alert and hit) else BAD, fontsize=BODY_PT, fontweight="bold", va="center",
            transform=o.transAxes)
 
 # ---------------- d: the price of each alpha (real; alpha on x; two square panels) ----------------
@@ -199,7 +195,7 @@ pr = pr[pr.index >= 0.1]
 gd = r2[1].subgridspec(2, 1, height_ratios=[0.15, 5.0], hspace=0.10)   # header row as in c, then two square panels
 hd = fig.add_subplot(gd[0]); hd.axis("off")
 a1, a2 = price_panel(fig, gd[1], pr.index, pr.miss, pr.days, ALPHA, "share of floods\nnot warned", "days on alert\nper basin-year",
-                     cost_ticks=[10, 30, 100], risk_title="Delivered risk (all regions)", cost_title="Budget used (all regions)")
+                     cost_ticks=[10, 30, 100], risk_title="Delivered risk (all regions)", cost_title="Cost (all regions)")   # R6 F3: the text's terms
 head(hd, "d", "The price of each tolerance α", y=0.5)
 share_baseline("a", "b"); share_baseline("c", "d")
 
@@ -222,4 +218,4 @@ def align_letters(content, columns):
 
 
 align_letters({"a": [HEADS["a"][0]], "b": [HEADS["b"][0]], "c": [hc], "d": [a1, a2]}, [("a", "c")])
-fig.savefig(f"{OUT}/flood_method.png", dpi=300); fig.savefig(f"{OUT}/flood_method.pdf")
+fig.savefig(f"{OUT}/fig_flood-method.png", dpi=300); fig.savefig(f"{OUT}/fig_flood-method.pdf")

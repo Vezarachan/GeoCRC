@@ -7,7 +7,8 @@ c  earthquake, CEUS under GeoCRC (alpha 0.1): loss of each event and the effecti
    CEUS events (events below the floor of 9 are deferred);
 d  earthquake, CEUS: the margin issued against the number of earlier CEUS events.
 Inputs: EXP-003 x6_short_history.csv (x6_short_history.py), EXP-001 units.csv. No explanatory text in the figure; the
-caption carries it. Output: figures/supp_short_history.{pdf,png}.
+caption carries it. House figure standard (2026-10-28): Aptos only (mathtext too), 180 mm wide, headings 9 pt, body
+7 pt, ticks, legend and value labels 6.5 pt. Output: figures/figS_short-history.{pdf,png}.
 """
 import sys
 from pathlib import Path
@@ -19,7 +20,7 @@ from matplotlib.transforms import offset_copy
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc.figstyle import style, head_font, head_dx, GEO_BLUE, ALPHA_RED, LATER, HOLD
+from regimecrc.figstyle import style, head_font, head_dx, GEO_BLUE, ALPHA_RED, LATER, HOLD, SMALL_PT
 
 style()
 X = pd.read_csv(ROOT / "experiments/EXP-003-flood-lstm/x6_short_history.csv")
@@ -39,17 +40,19 @@ def head(ax, L, t):
 x = np.arange(len(X)); lab = [str(k) for k in X.k]
 ax = axs[0]
 ax.axhline(0.3, color=ALPHA_RED, lw=0.8, ls="--")
-ax.plot(x, X.eff_target_mean, color=LATER, lw=1.0, ls=(0, (2, 1)), marker="o", ms=2.6, mfc="white", label="effective target αₙ")
+ax.plot(x, X.eff_target_mean, color=LATER, lw=1.0, ls=(0, (2, 1)), marker="o", ms=2.6, mfc="white", label="effective target")   # alpha_n in the caption: a mathtext subscript would print at 4.5 pt
 ax.plot(x, X.worst, color=GEO_BLUE, lw=1.0, marker="o", ms=3.4, mfc="white", label="worst region")
 ax.plot(x, X.pooled, color=GEO_BLUE, lw=1.4, marker="o", ms=3.6, label="pooled")
 ax.set_xticks(x, lab); ax.set_xlabel("earlier years with floods used (k)"); ax.set_ylabel("share of floods not warned")
-ax.set_ylim(0, 0.4); ax.legend(fontsize=5.2, loc="lower right", handlelength=1.6)
+ax.set_ylim(0, 0.4); ax.legend(loc="lower right", handlelength=1.6)
 head(ax, "a", "Flood risk")
 
 ax = axs[1]
 ax.plot(x, X.alert_days, color=GEO_BLUE, lw=1.4, marker="o", ms=3.6)
-for xi, v in zip(x, X.alert_days):
-    ax.text(xi, v * 1.12, f"{v:.0f}", ha="center", fontsize=5.4, color="#333")
+for xi, v in zip(x, X.alert_days):                      # above right where the line falls, centred where it is flat
+    flat = xi >= len(x) - 2
+    ax.annotate(f"{v:.0f}", (xi, v), xytext=(0, 3.5) if flat else (3, 2), textcoords="offset points",
+                ha="center" if flat else "left", va="bottom", fontsize=SMALL_PT, color="#333")
 ax.set_yscale("log"); ax.set_ylim(10, 150); ax.set_yticks([10, 20, 50, 100], ["10", "20", "50", "100"])
 ax.minorticks_off()
 ax.set_xticks(x, lab); ax.set_xlabel("earlier years with floods used (k)"); ax.set_ylabel("alert days per basin-year")
@@ -74,8 +77,6 @@ ax.set_xlim(n.min() - 0.5, n.max() + 0.5); ax.set_ylim(0, 4.2)
 ax.set_xlabel("earlier CEUS events"); ax.set_ylabel("margin λ (MMI)")
 head(ax, "d", "Earthquake cost, CEUS")
 
-for a in axs:
-    a.tick_params(labelsize=5.6)
 for ext in ("pdf", "png"):
-    fig.savefig(ROOT / "figures" / f"supp_short_history.{ext}", dpi=300)
-print("wrote figures/supp_short_history.{pdf,png}")
+    fig.savefig(ROOT / "figures" / f"figS_short-history.{ext}", dpi=300)
+print("wrote figures/figS_short-history.{pdf,png}")

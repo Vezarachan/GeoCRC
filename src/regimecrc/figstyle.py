@@ -26,7 +26,9 @@ RULE_MARK = {"none": dict(marker="o", mfc="white", mec=NONE_GREY, color=NONE_GRE
              "plugin": dict(marker="^", mfc="white", mec=PLUG, color=PLUG, ms=3.6, mew=0.8),
              "geo": dict(marker="o", mfc=GEO_BLUE, mec=GEO_BLUE, color=GEO_BLUE, ms=4.0)}
 WIDTH_IN = 7.09                                                                     # 180 mm
-HEAD_PT = 9.8     # panel headers print at about 8.4 pt on the 15.5 cm text width, as in Figures 1 and 2 (at WIDTH_IN)
+HEAD_PT = 9.0     # house standard (2026-10-28): panel heading 9 pt at the printed width of 180 mm (WIDTH_IN)
+BODY_PT = 7.0     # axis labels, legends, text that carries the message
+SMALL_PT = 6.5    # tick labels, map labels, secondary notes; nothing smaller
 
 
 def head_font(bold=False, size=HEAD_PT):
@@ -44,11 +46,32 @@ def head_dx(size=HEAD_PT):
     return 0.9 * size
 
 
+def register_aptos():
+    """Make the Aptos family (house font) known to matplotlib; returns the family name (Arial if not installed)."""
+    from pathlib import Path
+    from matplotlib import font_manager
+    d = Path.home() / "Library/Fonts"           # the text faces only (Display, Narrow, Serif, Mono share the family name)
+    files = [d / f"{n}.ttf" for n in ("Aptos", "Aptos-Bold", "Aptos-Italic", "Aptos-Bold-Italic") if (d / f"{n}.ttf").exists()]
+    for f in files:
+        font_manager.fontManager.addfont(str(f))
+    keep = {f.name for f in files}                # Aptos-Display.ttf is also named "Aptos", weight 400: drop it and kin
+    fm = font_manager.fontManager
+    fm.ttflist = [e for e in fm.ttflist if e.name != "Aptos" or Path(e.fname).name in keep]
+    font_manager._findfont_cached.cache_clear() if hasattr(font_manager, "_findfont_cached") else None
+    return "Aptos" if files else "Arial"
+
+
 def style():
-    mpl.rcParams.update({"font.family": ["Arial", "DejaVu Sans"], "font.size": 6.5, "axes.spines.right": False,
-                         "axes.spines.top": False, "axes.linewidth": 0.6, "svg.fonttype": "none", "pdf.fonttype": 42,
-                         "legend.frameon": False, "xtick.major.width": 0.6, "ytick.major.width": 0.6,
-                         "xtick.major.size": 2.5, "ytick.major.size": 2.5})
+    """House style (2026-10-28): Aptos everywhere, including mathtext; body 7 pt, ticks and legends 6.5 pt (the floor)."""
+    fam = register_aptos()
+    mpl.rcParams.update({"font.family": [fam, "DejaVu Sans"], "font.size": BODY_PT, "axes.labelsize": BODY_PT,
+                         "xtick.labelsize": SMALL_PT, "ytick.labelsize": SMALL_PT, "legend.fontsize": SMALL_PT,
+                         "axes.titlesize": BODY_PT, "mathtext.fontset": "custom", "mathtext.rm": fam,
+                         "mathtext.it": f"{fam}:italic", "mathtext.bf": f"{fam}:bold", "mathtext.sf": fam,
+                         "axes.spines.right": False, "axes.spines.top": False, "axes.linewidth": 0.6,
+                         "svg.fonttype": "none", "pdf.fonttype": 42, "legend.frameon": False,
+                         "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5,
+                         "ytick.major.size": 2.5, "lines.linewidth": 1.2})
 
 
 class Heads:
@@ -103,19 +126,20 @@ class Heads:
                     t.set_x(xa)
 
 
-def colorbar_with_tick(fig, cax, cmap, norm, label, tick_value=None, tick_label=None, ticks=None, fmt="{:g}", size=5.4):
+def colorbar_with_tick(fig, cax, cmap, norm, label, tick_value=None, tick_label=None, ticks=None, fmt="{:g}", size=BODY_PT):
     """Horizontal colour bar; an optional red tick marks one value (e.g. the single national threshold). `size` is the
-    label size; tick labels and the red note are 0.2 pt smaller."""
+    label size; tick labels and the red note use the 6.5 pt floor."""
     cb = fig.colorbar(mpl.cm.ScalarMappable(norm=norm, cmap=cmap), cax=cax, orientation="horizontal")
-    cb.ax.tick_params(labelsize=size - 0.2, length=2)
+    cb.ax.tick_params(labelsize=SMALL_PT, length=2)
     if ticks is not None:
         cb.set_ticks(ticks); cb.set_ticklabels([fmt.format(t) for t in ticks])
     cb.ax.minorticks_off()
     cb.ax.text(0.0, 1.7, label, fontsize=size, va="bottom", transform=cb.ax.transAxes)
     if tick_value is not None:
         cb.ax.axvline(tick_value, color=BAD, lw=1.2)
-        cb.ax.annotate(f"▲ {tick_label}", xy=(tick_value, 0), xycoords=cb.ax.get_xaxis_transform(), xytext=(0, -2 * size),
-                       textcoords="offset points", color=BAD, fontsize=size - 0.2, ha="center", va="top")
+        cb.ax.annotate(f"{tick_label}",           # no ▲: Aptos lacks the glyph
+                     xy=(tick_value, 0), xycoords=cb.ax.get_xaxis_transform(), xytext=(0, -2 * size),
+                       textcoords="offset points", color=BAD, fontsize=SMALL_PT, ha="center", va="top")
     return cb
 
 
@@ -131,7 +155,7 @@ def price_panel(fig, spec, alphas, risk, cost, main, risk_label, cost_label, log
     lo, hi = (0.0, alphas.max() + 0.05) if diag else (alphas.min() - 0.03, alphas.max() + 0.03)
     for ax in (a1, a2):
         ax.set_xlim(lo, hi); ax.axvline(main, color="#BBBBBB", lw=0.7, ls=":", zorder=0)
-        ax.tick_params(labelsize=5.6)
+        ax.tick_params(labelsize=SMALL_PT)
         if square:
             ax.set_box_aspect(1)
         tk = [a for a in (0.1, 0.2, 0.3, 0.4, 0.5) if lo <= a <= hi]
@@ -139,29 +163,29 @@ def price_panel(fig, spec, alphas, risk, cost, main, risk_label, cost_label, log
     a1.plot([lo, hi], [lo, hi], color=ALPHA_RED, lw=0.8, ls="--", zorder=1)
     # diag: same range on both axes, so the promise risk = alpha runs corner to corner (45 degrees if square)
     if diag:
-        a1.text(0.30 * hi, 0.30 * hi + 0.02 * hi, "promise: risk = α", color=ALPHA_RED, fontsize=5.4, ha="center",
+        a1.text(0.30 * hi, 0.30 * hi + 0.02 * hi, "promise: risk = α", color=ALPHA_RED, fontsize=SMALL_PT, ha="center",
                 va="bottom", rotation=45, rotation_mode="anchor", transform_rotates_text=True)   # follows the line
     else:
-        a1.text(hi - 0.07, hi - 0.03, "promise: risk = α", color=ALPHA_RED, fontsize=5.4, ha="right", va="bottom")
+        a1.text(hi - 0.07, hi - 0.03, "promise: risk = α", color=ALPHA_RED, fontsize=SMALL_PT, ha="right", va="bottom")
     a1.plot(alphas, risk, color=GEO_BLUE, lw=1.2, marker="o", ms=3, zorder=3)
     k = int(np.argmin(np.abs(alphas - main)))
     low = risk[k] < 0.1
     a1.annotate(f"{risk[k]:.2f}", (alphas[k], risk[k]), xytext=(5, -2) if low else (4, -3), textcoords="offset points",
-                fontsize=5.4, color=GEO_BLUE, va="top", ha="left", fontweight="bold")
-    a1.set_ylim(lo, hi) if diag else a1.set_ylim(0, hi + 0.06); a1.set_xticklabels([]); a1.set_ylabel(risk_label, fontsize=5.8)
+                fontsize=SMALL_PT, color=GEO_BLUE, va="top", ha="left", fontweight="bold")
+    a1.set_ylim(lo, hi) if diag else a1.set_ylim(0, hi + 0.06); a1.set_xticklabels([]); a1.set_ylabel(risk_label, fontsize=BODY_PT)
     a2.plot(alphas, cost, color=GEO_BLUE, lw=1.2, marker="o", ms=3, zorder=3)
     a2.annotate(f"{cost[k]:,.2g}" if cost[k] < 10 else f"{cost[k]:,.0f}", (alphas[k], cost[k]), xytext=(4, 3),
-                textcoords="offset points", fontsize=5.4, color=GEO_BLUE, va="bottom", fontweight="bold")
+                textcoords="offset points", fontsize=SMALL_PT, color=GEO_BLUE, va="bottom", fontweight="bold")
     if log_cost:
         a2.set_yscale("log")
         if cost_ticks is not None:
             a2.set_yticks(cost_ticks); a2.set_yticklabels([f"{t:g}" for t in cost_ticks])
         a2.yaxis.set_minor_formatter(mpl.ticker.NullFormatter())
-    a2.set_ylabel(cost_label, fontsize=5.8); a2.set_xlabel("tolerance α (promised risk)", fontsize=5.8)
-    a2.text(main, 1.0, f" main α = {main:g}", transform=a2.get_xaxis_transform(), fontsize=5.2, color="#777", va="top")
+    a2.set_ylabel(cost_label, fontsize=BODY_PT)
+    a2.text(main, 1.0, f" main α = {main:g}", transform=a2.get_xaxis_transform(), fontsize=SMALL_PT, color="#777", va="top")
     for ax, t in ((a1, risk_title), (a2, cost_title)):
         if t:
-            ax.set_title(t, fontsize=6.0, fontweight="bold", color="#222", pad=3)
+            ax.set_title(t, fontsize=BODY_PT, fontweight="bold", color="#222", pad=3)
     a1.tick_params(labelbottom=True); a1.set_xticklabels([f"{a:g}" for a in a1.get_xticks()])
-    a2.set_xlabel("target risk α", fontsize=5.8)
+    a2.set_xlabel("tolerance α", fontsize=BODY_PT)       # R6 F3: the text's term
     return a1, a2

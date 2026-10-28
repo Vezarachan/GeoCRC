@@ -2,12 +2,16 @@
 
 Defaults: EXP = the nearest parent folder holding run.py and units.csv (EXP-003-flood-lstm); OUT = ./out; SHP = $REGIMECRC_DATA/caravan/hydrobasins
 (the folder run.py's fetch step writes hybas_{na,ar}_lev03_v1c.shp to); CUR = <project>/figures/flood_F1_procedure.png."""
-import argparse, os
+import argparse, os, sys
 from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl
 
 HERE = Path(__file__).resolve().parent
+_SRC = next((q / "src" for q in HERE.parents if (q / "src" / "regimecrc").exists()), None)
+if _SRC is not None and str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+from regimecrc.figstyle import style as _house_style, head_font, head_dx, HEAD_PT, BODY_PT, SMALL_PT
 
 
 def paths():
@@ -38,9 +42,8 @@ NDAYS = mpl.colors.LogNorm(1, 60)
 
 
 def style():
-    mpl.rcParams.update({"font.family": ["Arial", "DejaVu Sans"], "font.size": 6.5, "axes.spines.right": False,
-                         "axes.spines.top": False, "axes.linewidth": 0.6, "svg.fonttype": "none",
-                         "pdf.fonttype": 42, "legend.frameon": False})
+    """House style shared by every case (regimecrc.figstyle.style): Aptos, body 7 pt, ticks and legends 6.5 pt."""
+    _house_style()
 
 
 def load(exp, shp):
@@ -69,16 +72,19 @@ def basemap(ax, h, study, pad=0.03):
     key = (len(h), round(xmin), round(ymin))
     if key not in _CLIP:                                     # clip so no clipped-away paths remain in the PDF
         _CLIP[key] = h.clip(box(xmin - p, ymin - p, xmax + p, ymax + p))
-    _CLIP[key].plot(ax=ax, color="#F4F4F2", edgecolor="#DDDDDD", linewidth=0.2)
+    _CLIP[key].plot(ax=ax, color="#F4F4F2", edgecolor="#DDDDDD", linewidth=0.3)   # 0.3 pt: line floor
     ax.set_xlim(xmin - p, xmax + p); ax.set_ylim(ymin - p, ymax + p); ax.set_axis_off()
 
 
-def panel_label(ax, letter, title, x=0.0, y=1.0, size=7.2):
-    ax.text(x, y, letter, transform=ax.transAxes, fontsize=9, fontweight="bold", va="bottom", ha="left")
-    ax.text(x + 0.035, y, title, transform=ax.transAxes, fontsize=size, fontweight="bold", va="bottom")
+def panel_label(ax, letter, title, x=0.0, y=1.0, size=HEAD_PT):
+    """House panel heading: bold letter, regular sentence-case title, same size."""
+    from matplotlib.transforms import offset_copy
+    ax.text(x, y, letter, transform=ax.transAxes, fontproperties=head_font(True, size), va="bottom", ha="left")
+    ax.text(x, y, title, transform=offset_copy(ax.transAxes, fig=ax.figure, x=head_dx(size), units="points"),
+            fontproperties=head_font(False, size), va="bottom")
 
 
-def fit_labels(ax, fig, gdf, col, fmt, norm, kind, fs=5.0):
+def fit_labels(ax, fig, gdf, col, fmt, norm, kind, fs=SMALL_PT):
     """Write a value inside a region only where the whole label box fits inside the polygon (no boundary crossing)."""
     from shapely.geometry import box
     fig.canvas.draw()

@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 from matplotlib.figure import Figure
 from matplotlib.text import Text
 
-MIN_PT, TOL_MM, PAD = 5.0, 1.0, 0.5
+MIN_PT, TOL_MM, PAD = 6.5, 1.0, 0.5          # house standard floor (2026-10-28; was 5.0)
 
 
 def _texts(fig):

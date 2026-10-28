@@ -10,7 +10,7 @@ Bottom row, the threshold against how the model does on its own (descriptive, sc
   e fire   share of small fires flagged vs the GACC's AUC (the cut-off itself follows the regional score scale);
   f quake  margin issued to each event vs the number of earlier events in its region (deferred below 9).
 Inputs: confidence_regions.csv, confidence_eq_events.csv; HydroBASINS L3; GACC boundaries; NSHM 2018 WUS polygon.
-Output: <project>/figures/draft/confidence.{png,pdf} and the compact scatter-only version
+Output: out/confidence.{png,pdf} and the compact scatter-only version
 confidence_scatter.{png,pdf} (drafts; not paper figures).
 
     python fig_confidence.py
@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from regimecrc.figstyle import style, Heads, KNOWN, THR, GEO_BLUE, WIDTH_IN, REGION_COLS
 
 DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
-OUT = ROOT / "figures" / "draft"
+OUT = HERE / "out"                                       # draft, not a paper figure
 TRUST = THR                                                     # light = discounted, dark = trusted near face value
 TRUST_R = THR.reversed()                                        # for scales where a SMALL value means trust
 NM, NF = Normalize(0.1, 1.0), Normalize(0.2, 0.7)                 # flood m, fire share flagged

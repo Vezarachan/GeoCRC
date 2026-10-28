@@ -1,4 +1,5 @@
-"""Draft figure (2026-10-20): the three hazards and their regions; plus the appendix table of the flood regions.
+"""Supplementary Figure S1 (in Section S2 since 2026-10-28; draft 2026-10-20): the three hazards and their regions,
+plus the supplementary table of the flood regions.
 
 Each case uses a citable partition, fixed before calibration and defined without the labels:
   a flood       17 HydroBASINS level-3 regions with at least ten study basins (Lehner & Grill 2013), numbered on
@@ -13,11 +14,12 @@ Inputs (all registered in data/MANIFEST.md):
 - data/processed/eq_dyfi_boxes_conus_m4.5.parquet (D001b, via EXP-001 run.load);
 - per-region counts: EXP-003 fl8_q2pred_basins.csv, EXP-004 units.csv, EXP-001 units.csv.
 
-Gauge and fire locations are not drawn: the draft machine has only the per-region counts.
+Gauges are drawn from $REGIMECRC_DATA/caravan/basins.csv; fire locations are not drawn (21,199 points add nothing).
+House style (figstyle): Aptos, 9 pt panel headings, 7 pt body, 6.5 pt floor at 180 mm; scale bar on every map.
 
 Outputs:
-- figures/draft/regions.{pdf,png};
-- manuscript/tables/tabS_flood_regions.tex;
+- figures/figS_regions.{pdf,png} (label fig:regions);
+- manuscript/tables/tabS_flood-regions.tex;
 - experiments/EXP-005-risk-budget/regions_flood.csv.
 
     REGIMECRC_DATA=<data root> python fig_regions.py
@@ -41,12 +43,11 @@ sys.path[:0] = [str(EXP1), str(ROOT / "src")]
 import run as EQ                                                     # noqa: E402  (EXP-001: events, NSHM polygon)
 
 DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
-OUT = ROOT / "figures" / "draft"
-OUT.mkdir(parents=True, exist_ok=True)
-TABLE = ROOT / "manuscript" / "tables" / "tabS_flood_regions.tex"
+OUT = ROOT / "figures"
+TABLE = ROOT / "manuscript" / "tables" / "tabS_flood-regions.tex"
 
-mpl.rcParams.update({"font.family": ["Arial", "DejaVu Sans"], "font.size": 6, "axes.linewidth": 0.5,
-                     "pdf.fonttype": 42})
+from regimecrc.figstyle import style, head_font, head_dx, BODY_PT, SMALL_PT   # noqa: E402
+style()
 PASTEL = ["#CFE0EE", "#F3DDBB", "#D5E8CF", "#E7D4E8", "#F4E3A5", "#D9D9D9"]   # partition fills, neighbours differ
 LAND_OUT = "#F2F2F2"                                                          # land outside the study regions
 TXT, SUB = "#262626", "#5E5E5E"
@@ -65,7 +66,7 @@ GACC_NAMES = {"ONCC": "N. California", "OSCC": "S. California", "NWCC": "Northwe
               "GBCC": "Great Basin", "SWCC": "Southwest", "RMCC": "Rocky Mountain", "EACC": "Eastern Area",
               "SACC": "Southern Area"}
 
-W, H = 180.0, 113.0  # mm: flood on the left, wildfire and earthquake stacked on the right; notes go in the caption
+W, H = 180.0, 122.0  # mm: flood with its name key on the left, wildfire and earthquake on the right; notes in the caption
 fig = plt.figure(figsize=(W / 25.4, H / 25.4))
 
 
@@ -89,8 +90,21 @@ def colour_partition(gdf):
 
 
 def panel_title(x, y, letter, text):
-    T(x, y, letter, size=9, weight="bold", color=TXT)
-    T(x + 4.2, y + 0.6, text, size=7.5, weight="bold", color=TXT)
+    """House heading: bold letter, regular title, both 9 pt (figstyle.head_font)."""
+    from matplotlib.transforms import offset_copy
+    t = T(x, y, letter, fontproperties=head_font(True), color=TXT)
+    fig.text(x / W, 1 - y / H, text, fontproperties=head_font(False), color=TXT, va="top",
+             transform=offset_copy(fig.transFigure, fig=fig, x=head_dx(), units="points"))
+    return t
+
+
+def scalebar(ax, x, y, km, unit=1000.0):
+    """Scale bar of `km` kilometres at axes fraction (x, y), for a projected map in metres."""
+    x0, x1 = ax.get_xlim(); y0, y1 = ax.get_ylim()
+    bx, by = x0 + x * (x1 - x0), y0 + y * (y1 - y0)
+    ax.plot([bx, bx + km * unit], [by, by], color=TXT, lw=1.2, solid_capstyle="butt", zorder=7)
+    ax.text(bx + km * unit / 2, by + 0.012 * (y1 - y0), f"{km:,} km", size=SMALL_PT, ha="center", va="bottom", color=TXT,
+            zorder=7)
 
 
 # ================================================================ a flood
@@ -109,8 +123,8 @@ study = study.sort_values("rp_x").reset_index(drop=True)                      # 
 study["num"] = np.arange(1, len(study) + 1)
 study["fill"] = colour_partition(study)
 
-panel_title(2, 2, "a", "Flood: 17 river-basin regions (HydroBASINS level 3)")
-ax = ax_mm(2, 9, 86, 96)
+panel_title(2, 2, "a", "Flood: 17 HydroBASINS regions")
+ax = ax_mm(2, 8, 86, 84)
 x0, y0, x1, y1 = study.total_bounds
 pad = 0.04 * (x1 - x0)
 ax.set_xlim(x0 - pad, x1 + pad); ax.set_ylim(y0 - pad, y1 + pad); ax.set_aspect("equal"); ax.axis("off")
@@ -118,8 +132,18 @@ clipbox = box(x0 - 2 * pad, y0 - 2 * pad, x1 + 2 * pad, y1 + 2 * pad)
 other.clip(clipbox).plot(ax=ax, color=LAND_OUT, edgecolor="white", lw=0.4)
 study.plot(ax=ax, color=study["fill"], edgecolor="white", lw=0.7)
 for _, r in study.iterrows():
-    ax.text(r.rp.x, r.rp.y, str(r.num), size=6.5, weight="bold", ha="center", va="center", color=TXT,
-            path_effects=HALO)
+    ax.text(r.rp.x, r.rp.y, str(r.num), size=BODY_PT, weight="bold", ha="center", va="center", color=TXT,
+            path_effects=HALO, zorder=6)
+bas = pd.read_csv(DATA / "caravan" / "basins.csv", dtype={"region": str})
+bas = bas[bas.region.isin(FLOOD_NAMES)]
+gp = gpd.GeoSeries(gpd.points_from_xy(bas.gauge_lon, bas.gauge_lat), crs="EPSG:4326").to_crs(NA_ALBERS)
+ax.scatter(gp.x, gp.y, s=0.5, color="#4D4D4D", alpha=0.55, lw=0, zorder=4)
+scalebar(ax, 0.06, 0.04, 1000)
+key = study.assign(name=study.HYBAS_ID.map(FLOOD_NAMES))[["num", "name"]].to_numpy()
+for i, (num, name) in enumerate(key):                                         # name key in two columns
+    col, row = divmod(i, 9)
+    T(4 + 44 * col, 94 + 3.1 * row, f"{num}", size=SMALL_PT, weight="bold", color=TXT, ha="right")
+    T(5.5 + 44 * col, 94 + 3.1 * row, name, size=SMALL_PT, color=TXT)
 
 # the appendix table: number, name, HydroBASINS ID, area, gauges (same order as the map)
 tab = study[["num", "HYBAS_ID", "SUB_AREA", "n"]].assign(name=study.HYBAS_ID.map(FLOOD_NAMES))
@@ -130,10 +154,10 @@ rows = "\n".join(f"{r.no} & {r.region} & {r.hybas_id} & {r.area_km2 / 1000:,.0f}
                  for r in tab.itertuples())
 TABLE.parent.mkdir(parents=True, exist_ok=True)
 TABLE.write_text(
-    "% written by experiments/EXP-005-risk-budget/fig_regions.py; numbers as on the map of the regions figure\n"
+    "% written by experiments/EXP-005-risk-budget/fig_regions.py; regions numbered from west to east\n"
     "\\begin{table}[ht]\n\\centering\n"
     "\\caption{The 17 flood regions: HydroBASINS level-3 regions \\citep{lehner2013global} that contain at least "
-    "ten study basins, numbered west to east as on the map of the regions figure (panel a).}\\label{tab:S_floodregions}\n"
+    "ten study basins, numbered from west to east.}\\label{tab:flood-regions}\n"
     "\\begin{tabular}{rlrrr}\n\\toprule\n"
     "No. & Region & HydroBASINS ID & Area (1,000 km$^2$) & Study gauges\\\\\n\\midrule\n"
     f"{rows}\n\\midrule\n & All regions & & {tab.area_km2.sum() / 1000:,.0f} & {tab.study_gauges.sum():,}\\\\\n"
@@ -165,10 +189,11 @@ for _, r in gacc.iterrows():
     lab = f"{GACC_NAMES[r.GACCAbbreviation]}\n{r.n:,}"
     if r.GACCAbbreviation in OFFSHORE:
         dx, dy = OFFSHORE[r.GACCAbbreviation]
-        axb.annotate(lab, xy=(p.x, p.y), xytext=(p.x + dx, p.y + dy), size=6, ha="center", va="center", color=TXT,
+        axb.annotate(lab, xy=(p.x, p.y), xytext=(p.x + dx, p.y + dy), size=SMALL_PT, ha="center", va="center", color=TXT,
                      linespacing=1.05, arrowprops=dict(arrowstyle="-", lw=0.5, color=SUB))
     else:
-        axb.text(p.x, p.y, lab, size=6, ha="center", va="center", color=TXT, linespacing=1.05, path_effects=HALO)
+        axb.text(p.x, p.y, lab, size=SMALL_PT, ha="center", va="center", color=TXT, linespacing=1.05, path_effects=HALO)
+scalebar(axb, 0.02, 0.06, 500)
 
 # ================================================================ c earthquake
 boxes = EQ.load()
@@ -187,8 +212,8 @@ west = conus.overlay(west_poly, how="intersection").to_crs(CONUS_ALBERS)
 ceus = conus.overlay(west_poly, how="difference").to_crs(CONUS_ALBERS)
 line = gpd.read_file(DATA / "eq_dyfi" / "aux" / "nshm2014-2018_wus-ceus-boundary.geojson").to_crs(CONUS_ALBERS)
 
-panel_title(92, 56, "c", "Earthquake: 2 ground-motion regions (USGS NSHM)")
-axc = ax_mm(92, 63, 86, 44)
+panel_title(92, 58, "c", "Earthquake: two NSHM ground-motion regions")
+axc = ax_mm(92, 65, 86, 44)
 west.plot(ax=axc, color=PASTEL[1], edgecolor="none")
 ceus.plot(ax=axc, color=PASTEL[0], edgecolor="none")
 for geom in line.geometry:
@@ -205,24 +230,27 @@ for kind, kw in (("calibration", dict(facecolors="none", edgecolors="#333333", l
                 marker="X" if kind == "deferred" else "o", **kw)
 counts = ev.groupby("region").kind.value_counts().unstack(fill_value=0)
 n_west, n_ceus = (int(counts.loc[r].sum()) for r in ("West", "CEUS"))
-axc.annotate(f"West\n{n_west} events", xy=(-1.45e6, 1.05e6), xytext=(-1.95e6, 0.42e6), size=6.5, weight="bold",
+axc.annotate(f"West\n{n_west} events", xy=(-1.45e6, 1.05e6), xytext=(-1.95e6, 0.42e6), size=BODY_PT, weight="bold",
              ha="center", va="center", color=TXT, linespacing=1.05, path_effects=HALO,
              arrowprops=dict(arrowstyle="-", lw=0.5, color=SUB))
-axc.text(0.55e6, 2.45e6, f"CEUS\n{n_ceus} events", size=6.5, weight="bold", ha="center", va="center", color=TXT,
+axc.text(0.55e6, 2.45e6, f"CEUS\n{n_ceus} events", size=BODY_PT, weight="bold", ha="center", va="center", color=TXT,
          linespacing=1.05, path_effects=HALO)
 for key, txt, (dx, dy) in (("Mineral", "Mineral 2011\n(deferred)", (330e3, -330e3)),
                            ("Pawnee", "Pawnee 2016", (-260e3, 450e3))):
     p = pts[pts.place.str.contains(key, na=False)].iloc[0].geometry
-    axc.annotate(txt, xy=(p.x, p.y), xytext=(p.x + dx, p.y + dy), size=5.6, ha="center", va="center", color=TXT,
+    axc.annotate(txt, xy=(p.x, p.y), xytext=(p.x + dx, p.y + dy), size=SMALL_PT, ha="center", va="center", color=TXT,
                  linespacing=1.05, arrowprops=dict(arrowstyle="-", lw=0.5, color=SUB), zorder=6)
-lg = ax_mm(92, 107.6, 86, 4); lg.set_xlim(0, 86); lg.set_ylim(0, 4); lg.axis("off")
-lg.scatter([1.2], [2], s=size(5.5), facecolors="none", edgecolors="#333333", linewidths=0.5)
-lg.text(2.6, 2, "calibration only (2000–2006)", size=5.6, va="center", color=TXT)
-lg.scatter([31.5], [2], s=size(5.5), facecolors="#333333", edgecolors="white", linewidths=0.3)
-lg.text(32.9, 2, "scored (2007–2024)", size=5.6, va="center", color=TXT)
-lg.scatter([53.5], [2], s=size(5.5) * 1.6, marker="X", facecolors="none", edgecolors="#B3261E", linewidths=0.9)
-lg.text(54.9, 2, "deferred: < 9 earlier events", size=5.6, va="center", color=TXT)
+scalebar(axc, 0.02, 0.88, 500)
+lg = ax_mm(92, 111, 86, 5); lg.axis("off")
+from matplotlib.lines import Line2D                                           # noqa: E402
+ms = np.sqrt(size(5.5))
+hd = [Line2D([], [], ls="none", marker="o", ms=ms, mfc="none", mec="#333333", mew=0.5, label="calibration only (2000–2006)"),
+      Line2D([], [], ls="none", marker="o", ms=ms, mfc="#333333", mec="white", mew=0.3, label="scored (2007–2024)"),
+      Line2D([], [], ls="none", marker="X", ms=ms * 1.25, mfc="none", mec="#B3261E", mew=0.9, label="deferred")]
+lg.legend(handles=hd, ncol=3, loc="center", frameon=False, fontsize=SMALL_PT, handletextpad=0.3, columnspacing=1.6,
+          borderaxespad=0)
 
-fig.savefig(OUT / "regions.pdf")
-fig.savefig(OUT / "regions.png", dpi=300)
-print("saved", OUT / "regions.pdf", "|", TABLE)
+OUT.mkdir(exist_ok=True)
+fig.savefig(OUT / "figS_regions.pdf")
+fig.savefig(OUT / "figS_regions.png", dpi=600)
+print("saved", OUT / "figS_regions.pdf", "|", TABLE)

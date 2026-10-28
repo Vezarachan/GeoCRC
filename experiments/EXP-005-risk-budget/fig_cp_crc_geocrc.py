@@ -10,7 +10,7 @@ All three panels use the decision of the paper's Figure 1: the evening of 11 Sep
             'one national CRC'). CP is the special case L = 1{y outside C}.
   c GeoCRC  the same rule with the units of one region: Rio Grande and Great Basin get their own m; with only 2 earlier
             region-years (B / (n + 1) = 1/3 > alpha) no m qualifies and the rule defers.
-Curves: EXP-003 run.py (basin_years / pool), cached in cp_crc_extract.npz. Output: <project>/figures/draft/cp_crc_geocrc.
+Curves: EXP-003 run.py (basin_years / pool), cached in cp_crc_extract.npz. Output: out/cp_crc_geocrc.
 """
 from __future__ import annotations
 import importlib.util, os, sys
@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from regimecrc.figstyle import (style, Heads, KNOWN, LATER, ZONE, ZONE_TXT, ALPHA_RED, GEO_BLUE, NAT_GREY, HOLD, WIDTH_IN,
                                 REGION_COLS, OK, BAD)
 
-OUT = ROOT / "figures" / "draft"
+OUT = HERE / "out"                                       # draft, not a paper figure
 CACHE = HERE / "cp_crc_extract.npz"
 GAUGE, RIO, GB, T0, ALPHA = "hysets_08405500", "7030049270", "7030073620", pd.Timestamp("2013-09-11"), 0.3
 CAL = (1998, 2012)

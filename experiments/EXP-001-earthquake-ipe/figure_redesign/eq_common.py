@@ -18,6 +18,9 @@ RULES = ["No calibration (California model as is)", "Standard CRC (one margin fo
 KEY = {RULES[0]: "none", RULES[1]: "national", RULES[2]: "geo"}
 SHORT = {"No calibration": RULES[0], "One national CRC": RULES[1], "GeoCRC": RULES[2]}   # keys: labels stored in eq_event_decisions.csv
 REGC = {"West": REGION_COLS[2], "CEUS": REGION_COLS[0]}             # identity colours shared with the other cases
+SCHEME = {"Raw IPE (current practice)": RULES[0], "Global CRC": RULES[1], "RegimeCRC (NSHM)": RULES[2]}   # units.csv names
+RING = dict(ls="", marker="o", mfc="none", mec=BAD, mew=0.8)        # open red ring: region significantly above alpha
+RING_LABEL = "significantly above α (Holm)"
 
 
 def regions():
@@ -35,3 +38,18 @@ def decisions():
     t = pd.read_csv(EXP / "eq_event_decisions.csv")
     t["rule"] = t.rule.map(SHORT)
     return t
+
+
+def above_alpha(alpha=ALPHA, level=0.05):
+    """(rule, region) pairs whose mean loss over the scored events is significantly above alpha: one-sided t test,
+    Holm adjustment across regions, per rule (R6 F1; the test of the supplement's rings, regimecrc.above_alpha_test)."""
+    from regimecrc import above_alpha_test
+    u = pd.read_csv(EXP / "units.csv")
+    out = set()
+    for sch, rule in SCHEME.items():
+        d = u[u.scheme == sch]
+        if d.alpha.notna().any():                                   # the uncalibrated IPE has no alpha of its own
+            d = d[np.isclose(d.alpha, alpha)]
+        r = above_alpha_test(d, "audit", alpha)
+        out |= {(rule, g) for g in r[r.p_t_holm < level].audit}
+    return out

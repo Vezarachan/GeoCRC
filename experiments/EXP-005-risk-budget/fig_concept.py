@@ -284,5 +284,5 @@ ax.text(142, 15.7, "no automatic alert; the forecaster\ndecides with local knowl
 database(171, 9.5, 5.0, 6.0)
 ax.text(124.5, 8.4, "collect more years of data in the region", fontsize=5.6, fontweight="bold", color=HOLD, va="center")
 
-out = HERE / "out"   # draft only: figures/concept.pdf is the hand-assembled Figure 1 (Affinity), never overwrite it
+out = HERE / "out"   # draft only: figures/fig_concept.pdf is the hand-assembled Figure 1 (Affinity), never overwrite it
 fig.savefig(out / "concept_draft.png", dpi=300); fig.savefig(out / "concept_draft.pdf")
