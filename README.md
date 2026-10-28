@@ -201,3 +201,7 @@ but retraining on other hardware may change the forecasts slightly; the XGBoost 
   note    = {under review}
 }
 ```
+
+## License
+
+MIT (see `LICENSE`). The data are not covered by this licence; each source keeps its own terms (for example, Caravan is CC BY 4.0).
