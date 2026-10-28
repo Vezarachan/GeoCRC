@@ -29,7 +29,7 @@ CASES = [("EXP-001-earthquake-ipe", "Earthquake (IPE)", "share of boxes\nunderes
          ("EXP-004-fpa-fod", "Wildfire (XGBoost)", "share of large fires\nnot flagged", "Small fires flagged", "regions: 9 GACCs"),
          ("EXP-003-flood-lstm", "Flood alerts (LSTM)", "share of floods\nnot warned", "Days on alert\nper basin-year", "regions: 17 HydroBASINS")]
 COL = {"Global CRC": M.C["pooled"], "RegimeCRC": M.C["regime"]}
-TABLE_EXTRA = []        # 2026-10-11: the paper keeps EXP-001/003/004 (Xiayin with collaborators); trial cases archived
+TABLE_EXTRA = []        # 2026-10-11: the paper keeps EXP-001/003/004 (authors' decision); trial cases archived
 
 
 def table():

@@ -1,7 +1,7 @@
 """Flood method figure: a regions and their m (real); b choosing m from earlier years; c one evening, same forecast,
 three rules; d the price of each alpha (real).
 b and c use the extracts EXP-003/fig_extract_curves.csv and fig_extract_example.csv when they exist (to be exported
-by Xiayin); otherwise b shows the current panel as a raster and c uses illustrative values (marked on the panel)."""
+separately); otherwise b shows the current panel as a raster and c uses illustrative values (marked on the panel)."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd

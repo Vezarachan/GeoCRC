@@ -1,4 +1,4 @@
-"""Figure 1 component (REAL): the Pecos River system with the 11 study gauges in it, and one gauge's flow history, for Xiayin
+"""Figure 1 component (REAL): the Pecos River system with the 11 study gauges in it, and one gauge's flow history, to be assembled by hand
 to assemble by hand.
 Map, conceptual but true to geography: the Pecos main stem smoothed (sd 7 km) and tapered downstream, for each tributary gauge its trunk
 (the longest flow path upstream, smoothed) and one smoothed stroke to its confluence, the gauges' catchments as soft blobs inside the whole Pecos basin above Orla, TX (pale) (USGS NLDI / NHDPlus, data/MANIFEST D003c); gauges at the
@@ -16,7 +16,7 @@ import matplotlib as mpl, matplotlib.pyplot as plt, matplotlib.patheffects
 from matplotlib.patches import Polygon
 
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 RIV = DATA / "rivers" / "pecos"
 CRS = "ESRI:102008"
 SEL = "08405500"                                                     # Black River above Malaga, NM

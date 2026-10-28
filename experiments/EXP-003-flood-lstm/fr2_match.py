@@ -20,7 +20,7 @@ from pathlib import Path
 import numpy as np, pandas as pd
 
 HERE = Path(__file__).resolve().parent
-ROOT = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset"))
+ROOT = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
 G = ROOT / "grdc_nearing2024"
 RULES = {"main (5 km, 20%)": (5.0, 0.20), "strict (2 km, 10%)": (2.0, 0.10), "loose (10 km, 30%)": (10.0, 0.30)}
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"

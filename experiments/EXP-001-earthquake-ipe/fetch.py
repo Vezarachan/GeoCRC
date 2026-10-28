@@ -8,7 +8,7 @@
                                                   # outside BBOX), then rerun build
 
 Raw files go to the data root (outside the synced project): $REGIMECRC_DATA or
-/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset, under eq_dyfi/. `build` writes the analysis table to
+~/Academy/Research/Project/2026/RegimeCRC/dataset, under eq_dyfi/. `build` writes the analysis table to
 data/processed/ in the project. Resumable: finished events are skipped; failures are recorded in a `skip` file.
 No box-count cap and no minimum at fetch time (the old D001 stopped at 250,000 boxes and required >= 300 boxes).
 """
@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np, pandas as pd, requests
 
 ROOT = Path(__file__).resolve().parents[2]
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "eq_dyfi"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "eq_dyfi"
 COMCAT = "https://earthquake.usgs.gov/fdsnws/event/1/query"
 BBOX = dict(minlatitude=24.0, maxlatitude=50.0, minlongitude=-125.0, maxlongitude=-66.0)
 PAUSE = 0.5                                   # seconds between requests (be polite to USGS)

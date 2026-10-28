@@ -1,4 +1,4 @@
-"""Draft figure (Xiayin, 2026-10-14): the calibrated GeoCRC threshold reads as the model's confidence in each region.
+"""Draft figure (2026-10-14): the calibrated GeoCRC threshold reads as the model's confidence in each region.
 
 Top row, maps at the main alphas (mean over the scored units):
   a flood  GeoCRC multiplier m per HydroBASINS region (alert if forecast >= m x the model's 2-year flow);
@@ -28,7 +28,7 @@ ROOT = EXP.parent
 sys.path.insert(0, str(ROOT / "src"))
 from regimecrc.figstyle import style, Heads, KNOWN, THR, GEO_BLUE, WIDTH_IN, REGION_COLS
 
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset"))
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
 OUT = ROOT / "figures" / "draft"
 TRUST = THR                                                     # light = discounted, dark = trusted near face value
 TRUST_R = THR.reversed()                                        # for scales where a SMALL value means trust

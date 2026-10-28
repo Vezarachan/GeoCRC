@@ -20,7 +20,7 @@ from regimecrc.figstyle import (style, KNOWN, LATER, TICK, ZONE_TXT, DECIDE, HOL
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXP3 = ROOT / "experiments" / "EXP-003-flood-lstm"
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 GAUGE, RIO, T = "hysets_08405500", "7030049270", pd.Timestamp("2013-09-11")
 ALPHA, B = 0.3, 1.0
 NEED = math.ceil(B / ALPHA - 1)                                     # 3 earlier years needed at alpha = 0.3
@@ -284,5 +284,5 @@ ax.text(142, 15.7, "no automatic alert; the forecaster\ndecides with local knowl
 database(171, 9.5, 5.0, 6.0)
 ax.text(124.5, 8.4, "collect more years of data in the region", fontsize=5.6, fontweight="bold", color=HOLD, va="center")
 
-out = HERE / "out"   # draft only: figures/concept.pdf is now Xiayin's hand-assembled Figure 1 (Affinity), never overwrite it
+out = HERE / "out"   # draft only: figures/concept.pdf is the hand-assembled Figure 1 (Affinity), never overwrite it
 fig.savefig(out / "concept_draft.png", dpi=300); fig.savefig(out / "concept_draft.pdf")

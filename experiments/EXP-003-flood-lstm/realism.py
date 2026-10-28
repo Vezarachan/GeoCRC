@@ -1,4 +1,4 @@
-"""EXP-003 realism check F-R1 (R3, advisor 2026-10-14): operational-style threshold policies on the LSTM forecast.
+"""EXP-003 realism check F-R1 (R3 review, 2026-10-14): operational-style threshold policies on the LSTM forecast.
 
 Same LSTM forecast (highest flow of days t+1..t+3), flood definition (observed flow >= observed 2-year flow), regions,
 alpha = 0.3, calibration from water year 1998 strictly time-forward, scored 2007-2018, infeasible = 'conservative'. Three

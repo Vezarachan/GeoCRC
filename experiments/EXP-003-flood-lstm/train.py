@@ -31,7 +31,7 @@ import torch, torch.nn as nn
 from shapely.geometry import shape, Point
 from shapely.strtree import STRtree
 
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 CAR = DATA / "Caravan-nc"
 DYN = ["total_precipitation_sum", "potential_evaporation_sum_FAO_PENMAN_MONTEITH", "temperature_2m_mean",
        "temperature_2m_min", "temperature_2m_max", "surface_net_solar_radiation_mean", "surface_net_thermal_radiation_mean",

@@ -1,4 +1,4 @@
-"""Figure 1 component: one national CRC, in the style of Xiayin's 'decision dilemma' panel (rounded grey frame, black arrows,
+"""Figure 1 component: one national CRC, in the style of the 'decision dilemma' panel (rounded grey frame, black arrows,
 a filled tag under the chart).
 Step 1: the calibration data, the 15 earlier water years (1998-2012) of all regions pooled (schematic cards). Step 2 (SCHEMATIC
 curves, REAL level): floods missed against the alert level m, one grey curve per past year; black, their mean plus one imagined
@@ -18,7 +18,7 @@ from regimecrc.figstyle import DIV
 
 HERE = Path(__file__).resolve().parent
 EXP3 = HERE.parent / "EXP-003-flood-lstm"
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 ALPHA, RIO = 0.3, "7030049270"
 INK, FRAME, NAT, OKC, BADC = "#1A1A1A", "#9A9A9A", "#7F7F7F", "#3E4A6B", "#8E2F3B"
 ALPHA_RED = "#B03A3A"

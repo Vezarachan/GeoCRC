@@ -1,4 +1,4 @@
-"""Draft figure (advisor, 2026-10-20): the three hazards and their regions; plus the appendix table of the flood regions.
+"""Draft figure (2026-10-20): the three hazards and their regions; plus the appendix table of the flood regions.
 
 Each case uses a citable partition, fixed before calibration and defined without the labels:
   a flood       17 HydroBASINS level-3 regions with at least ten study basins (Lehner & Grill 2013), numbered on
@@ -40,7 +40,7 @@ EXP1, EXP3, EXP4 = (ROOT / "experiments" / n for n in ("EXP-001-earthquake-ipe",
 sys.path[:0] = [str(EXP1), str(ROOT / "src")]
 import run as EQ                                                     # noqa: E402  (EXP-001: events, NSHM polygon)
 
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset"))
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
 OUT = ROOT / "figures" / "draft"
 OUT.mkdir(parents=True, exist_ok=True)
 TABLE = ROOT / "manuscript" / "tables" / "tabS_flood_regions.tex"

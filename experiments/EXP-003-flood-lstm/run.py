@@ -52,7 +52,7 @@ from regimecrc import (time_forward, time_forward_nested, summarise, min_units, 
                        effective_target, above_alpha_test, paired_test, has_loss)
 
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 ALPHAS = (0.10, 0.20, 0.30, 0.50)
 GRID = np.linspace(0, 1, 101)
 MULTS = {"miss": np.r_[np.geomspace(5.0, 0.1, 100), 0.0],                   # m(lambda_k): more alerts as lambda grows; last = every day

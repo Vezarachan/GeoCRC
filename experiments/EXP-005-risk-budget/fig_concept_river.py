@@ -14,7 +14,7 @@ from regimecrc.figstyle import style, KNOWN, ZONE_TXT, GEO_BLUE
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 RIV = DATA / "rivers" / "pecos"
 CRS = "ESRI:102008"
 SEL, T = "08405500", pd.Timestamp("2013-09-11")

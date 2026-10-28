@@ -1,4 +1,4 @@
-"""EXP-004 realism checks (R3, advisor 2026-10-14): W-R1 and W-R2.
+"""EXP-004 realism checks (R3 review, 2026-10-14): W-R1 and W-R2.
 
 W-R1  NFDRS-style fire-danger rule as the current-practice reference: flag a new fire if its day-before Energy Release
       Component (gridMET `erc`, already a feature) is >= the q-th percentile of its GACC's ERC climatology. Main q = 90

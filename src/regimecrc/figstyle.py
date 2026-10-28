@@ -1,4 +1,4 @@
-"""Visual grammar of the paper's figures (advisor's figure guide, 2026-10-13, section 2), shared by every case.
+"""Visual grammar of the paper's figures (figure guide, 2026-10-13, section 2), shared by every case.
 
 Colours and marks: one encoding per concept (known = black, learned later = grey, hazard zone = light red, model
 prediction = open black marker or dashed black line, rule threshold = dark tick, decision = blue block, DEFER = hatched

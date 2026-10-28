@@ -1,4 +1,4 @@
-"""Flood data figure (draft, Xiayin 2026-10-14): the size of the flood case and four documented floods up close.
+"""Flood data figure (draft, 2026-10-14): the size of the flood case and four documented floods up close.
 
 (a) All 1,207 gauged basins (Caravan CAMELS + HYSETS, US and Canada) at their gauge, sized by the number of floods
     (observed flow >= the gauge's 2-year flow) in the scored water years 2007-2018, over the 17 HydroBASINS level-3
@@ -8,7 +8,7 @@
     rule at alpha 0.3 for that region and water year (m x the model's 2-year flow; m from units.csv). Whether each rule
     alerted 1-3 days before the flood began is written next to its level.
 Inputs: units.csv, known_events_gauges.csv, <data root>/caravan/{pred.parquet,basins.csv}, HydroBASINS L3.
-Output: out/flood_data.{png,pdf}. Not a main-text figure until Xiayin decides.
+Output: out/flood_data.{png,pdf}. Not a main-text figure.
 
     python fig_flood_data.py
 """

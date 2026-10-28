@@ -1,4 +1,4 @@
-"""Export the two small extracts used by the advisor's flood method figure (figure_redesign_2026-10-13/README.md).
+"""Export the two small extracts used by the flood method figure (figure_redesign_2026-10-13/README.md).
 
 fig_extract_curves.csv   loss curves of every region-year with floods, water years 1998-2018, risk = share of floods not warned
                          (from figures.curves_by_region; identical for every scheme): region, wy, m, loss.

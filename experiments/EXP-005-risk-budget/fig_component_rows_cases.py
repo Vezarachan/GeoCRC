@@ -1,4 +1,4 @@
-"""Figure 1 row components for the other two cases under GeoCRC, same geometry as components/c6_row_geocrc (Xiayin assembles
+"""Figure 1 row components for the other two cases under GeoCRC, same geometry as components/c6_row_geocrc (assembled by hand
 them under the flood rows; the GeoAI icon, frame and incoming arrow are hers). All curves, levels and maps are REAL.
   c7_row_fire_geocrc (EXP-004, XGBoost large-fire classifier, alpha = 0.25): each GACC's cut-off from its own past years
     (fig_extract_curves.csv, 2002-2017, for 2018): Northern California 0.013 and Rocky Mountain 0.047; share of large fires not

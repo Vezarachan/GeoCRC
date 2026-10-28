@@ -6,7 +6,7 @@ slope of unit loss on year with region fixed effects (OLS on within-region demea
 within each region (2,000 draws), two-sided. Units without a loss (deferred, or a flood region-year without floods) are
 left out. Earthquake: one unit per event, region = NSHM West / CEUS of the epicentre, year = decimal year of the event.
 
-    python x11_time_trend.py [--pre]      (--pre: the flood units before R6 X1, to reproduce the advisor's check)
+    python x11_time_trend.py [--pre]      (--pre: the flood units before R6 X1, to reproduce an independent check)
 Output: x11_time_trend.csv
 """
 import sys

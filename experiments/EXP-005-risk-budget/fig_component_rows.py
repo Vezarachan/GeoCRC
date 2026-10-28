@@ -1,4 +1,4 @@
-"""Figure 1 row components, matching Xiayin's assembled layout (GeoAI model icon -> calibration -> regional outcome; the icon,
+"""Figure 1 row components, matching the hand-assembled layout (GeoAI model icon -> calibration -> regional outcome; the icon,
 the frame and the incoming arrows are hers). Two rows with identical geometry so they stack:
   c5_row_standard_crc: one level calibrated from all regions pooled (SCHEMATIC curves: grey, risk in each past year; black,
     expected risk + margin; REAL level m = 0.59, water year 2013) -> risk in each region under that level (REAL map).
@@ -17,7 +17,7 @@ from regimecrc.figstyle import DIV, REGION_COLS
 
 HERE = Path(__file__).resolve().parent
 EXP3 = HERE.parent / "EXP-003-flood-lstm"
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 ALPHA, B, YEAR = 0.3, 1.0, 2013
 NEED = math.ceil(B / ALPHA - 1)
 RIO, GB = "7030049270", "7030073620"

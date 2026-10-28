@@ -1,4 +1,4 @@
-"""Figure 1 component (REAL): the forecast at evening t for Black River above Malaga, NM, for Xiayin to assemble by hand.
+"""Figure 1 component (REAL): the forecast at evening t for Black River above Malaga, NM, to be assembled by hand.
 Line: observed daily flow over the 10 days up to t = 11 Sep 2013 (known at t). The LSTM (EXP-003) issues one number at t, the
 highest daily flow of the next three days (0.185 mm/day); it is drawn as a dashed level over t..t+3 with an open circle (the
 model's prediction; it is not a daily trajectory). Grey dashes: the flow observed afterwards (learned later). Red: the flood
@@ -11,7 +11,7 @@ import numpy as np, pandas as pd
 import matplotlib as mpl, matplotlib.pyplot as plt
 
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 GAUGE, T = "hysets_08405500", pd.Timestamp("2013-09-11")
 ex = pd.read_csv(HERE.parent / "EXP-003-flood-lstm" / "fig_extract_example.csv")
 Q2, FC = float(ex.q2.iloc[0]), float(ex.fc.iloc[0])                  # flood level; LSTM forecast at t (mm/day)

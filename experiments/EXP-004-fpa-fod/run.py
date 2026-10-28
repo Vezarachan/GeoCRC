@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from regimecrc import step_curve, crc_threshold, threshold, summarise, min_units, effective_target, above_alpha_test, paired_test, summarise_weighted, unit_status
 
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "fpa_fod"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "fpa_fod"
 ALPHA = 0.10                                         # legacy single level (GeoRegime ablation, figures); R1 runs ALPHAS
 ALPHAS = (0.10, 0.15, 0.20, 0.25, 0.30)               # R1 FI1; the main-text alpha is fixed by the user (C6)
 GRID = np.unique(np.r_[np.linspace(0, 0.99, 991), 1 - np.geomspace(1e-2, 1e-5, 200), 1.0])   # R1 FI6: dense near 1

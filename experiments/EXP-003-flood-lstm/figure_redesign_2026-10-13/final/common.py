@@ -1,4 +1,4 @@
-"""Shared settings for the advisor's flood figures (EXP-003 outputs; HydroBASINS L3 polygons).
+"""Shared settings for the flood figures (EXP-003 outputs; HydroBASINS L3 polygons).
 
 Defaults: EXP = the nearest parent folder holding run.py and units.csv (EXP-003-flood-lstm); OUT = ./out; SHP = $REGIMECRC_DATA/caravan/hydrobasins
 (the folder run.py's fetch step writes hybas_{na,ar}_lev03_v1c.shp to); CUR = <project>/figures/flood_F1_procedure.png."""
@@ -11,7 +11,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def paths():
-    root = os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")
+    root = os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=str(HERE / "out"))
     exp = next((q for q in HERE.parents if (q / "units.csv").exists() and (q / "run.py").exists()), HERE.parent)

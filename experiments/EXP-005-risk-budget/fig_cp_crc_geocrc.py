@@ -1,4 +1,4 @@
-"""Draft method figure (Xiayin, 2026-10-20): conformal prediction -> conformal risk control -> GeoCRC, on the flood case.
+"""Draft method figure (2026-10-20): conformal prediction -> conformal risk control -> GeoCRC, on the flood case.
 
 All three panels use the decision of the paper's Figure 1: the evening of 11 Sep 2013 at Black River above Malaga, NM
 (Rio Grande region), LSTM forecast of the highest flow of the next 3 days, alpha = 0.3, calibration on water years

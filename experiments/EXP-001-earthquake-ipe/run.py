@@ -37,7 +37,7 @@ GRID = np.linspace(0, 4, 401)
 SCORE_FROM = pd.Timestamp("2007-01-01", tz="UTC")   # AW07 was published in 2007: later events are out of its fitting data
 LEARN_UNTIL = pd.Timestamp("2016-01-01", tz="UTC")  # data-driven regimes are learned on earlier events only
 CELL_M = 100_000.0
-AUX = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "eq_dyfi" / "aux"
+AUX = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "eq_dyfi" / "aux"
 POP = AUX / "ghs_pop" / "GHS_POP_E2020_GLOBE_R2023A_54009_1000_V1_0.tif"   # GHS-POP R2023A, epoch 2020, 1 km Mollweide (JRC)
 MAP_DIST = 1.5                                      # a learned cell or one of its 8 neighbours (cell units)
 P_MAX = 6                                           # largest number of (sub-)regimes considered; p chosen by 5-fold event CV (argmin)

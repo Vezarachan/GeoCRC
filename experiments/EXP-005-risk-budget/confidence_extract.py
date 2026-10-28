@@ -1,5 +1,5 @@
 """Per-region GeoCRC thresholds next to how well each case's model does on its own, for the draft figure 'the calibrated
-threshold is the model's regional confidence' (Xiayin, 2026-10-14). Main alphas and scoring windows of the paper:
+threshold is the model's regional confidence' (2026-10-14). Main alphas and scoring windows of the paper:
   flood  (EXP-003) alpha 0.3, region-years 2007-2018: GeoCRC multiplier m (alert if forecast >= m x model 2-year flow);
          own-skill = share of floods the model warns at face value (1 - loss of 'alert at q2 (uncalibrated)'), and the
          median NSE of the 3-day peak forecast per basin, 2007-2018;

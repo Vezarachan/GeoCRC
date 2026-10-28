@@ -1,5 +1,5 @@
 """Figure 1 component (REAL), Rio Grande version: the Rio Grande and its tributary the Pecos with the 21 study gauges of the
-Rio Grande region, and one gauge's flow history, for Xiayin to assemble by hand.
+Rio Grande region, and one gauge's flow history, to be assembled by hand.
 Map, conceptual but true to geography: Rio Grande and Pecos main stems smoothed (sd 8 km) and tapered downstream, one smoothed
 stroke per gauge from its outlet to its confluence (Tularosa Creek ends in a closed basin), catchments as soft blobs (USGS
 NLDI / NHDPlus, data/MANIFEST D003c, D003d; the lower Pecos is cut at its Rio Grande confluence); gauges as circles (Black River above Malaga filled), cities as squares at their
@@ -18,7 +18,7 @@ from shapely.geometry import Point, LineString
 from scipy.ndimage import gaussian_filter1d
 
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 RP, RR = DATA / "rivers" / "pecos", DATA / "rivers" / "riogrande"
 CRS = "ESRI:102008"
 SEL = "08405500"                                                     # Black River above Malaga, NM

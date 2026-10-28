@@ -2,6 +2,8 @@
 # the shared package (src/regimecrc) and the case scripts (experiments/**/*.py).
 /*
 !/.gitignore
+!/README.md
+!/requirements.txt
 !/src/
 !/experiments/
 
@@ -12,6 +14,7 @@
 # Not part of the reproduction: talk sketches and unused figure variants
 /experiments/EXP-005-risk-budget/cp_crc_geocrc_sketch/
 /experiments/EXP-005-risk-budget/fig_method_variants/
+/experiments/EXP-005-risk-budget/release_build.py
 
 # Generated files
 **/out/

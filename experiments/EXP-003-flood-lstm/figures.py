@@ -16,7 +16,7 @@ F2  RegimeCRC (HydroBASINS): a mean risk per region, b region-year risks, c cost
 F3  Global CRC vs RegimeCRC (HydroBASINS): maps, loss by region, the region where Global CRC fails most, cost.
 C5  GeoRegime ablation and alpha: a GeoRegime regimes, b CV error by p, c regions above alpha, d cost, both against
     alpha for the three schemes.
-R1 (2026-10-11): alpha = ALPHA (0.3, main-text value fixed by Xiayin); CRC with infeasible='conservative'; F1 and F2 show
+R1 (2026-10-11): alpha = ALPHA (0.3, main-text value fixed by the authors); CRC with infeasible='conservative'; F1 and F2 show
 RegimeCRC only; F3 adds the regional plug-in and a pooled row (FG7); text >= 5 pt (FG11); at alpha 0.3 a region defers only
 in the cold start, so the sixth example is a flood warned thanks to a low regional cut-off instead of a deferral (FG12).
 alpha = ALPHA. Inputs: run.py outputs, <data root>/caravan (basins, predictions,

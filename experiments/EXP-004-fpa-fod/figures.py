@@ -1,6 +1,6 @@
 """EXP-004 figures for RegimeCRC (GACC regions), in the layout of the earthquake figures.
 
-R1 (2026-10-11): main-text alpha 0.25 (Xiayin); R1 scheme names; CRC with infeasible='conservative'; F1 and F2 show
+R1 (2026-10-11): main-text alpha 0.25; R1 scheme names; CRC with infeasible='conservative'; F1 and F2 show
 RegimeCRC only; F3 adds the GACC plug-in and a pooled row (FG7); text >= 5 pt (FG11); the 'low cut-off' example is a large
 fire flagged by its GACC cut-off that the highest GACC cut-off of the year, and also the national one, would have missed (FG12).
 F1  a  GACCs coloured by their p* in YEAR, the three GACCs of b outlined (lowest, median, highest p*), large fires of YEAR;
@@ -40,7 +40,7 @@ import run as R
 
 FIG = ROOT / "figures"
 YEAR = 2021
-A = 0.25                                                      # main-text alpha (C6, Xiayin 2026-10-11)
+A = 0.25                                                      # main-text alpha (C6, 2026-10-11)
 RG, GL, PL = "RegimeCRC (GACC)", "Global CRC", "GACC plug-in"
 # F1 b / F2: the GACCs with the lowest, median and highest RegimeCRC p* in 2021 at alpha 0.25; validated slots
 SHOW = {"EACC": "#C47B2B", "SACC": "#6D19A6", "GBCC": "#19A67B"}

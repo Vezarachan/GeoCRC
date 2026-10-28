@@ -1,0 +1,203 @@
+# GeoCRC — geospatial conformal risk control for decisions taken from GeoAI models
+
+Code for *"GeoCRC: Regionally Risk-controlled Spatial Decision Making for Disaster Management"*
+(International Journal of Geographical Information Science, under review).
+
+> Naming note: the paper's method is **GeoCRC**; it is implemented in the `regimecrc` package
+> (`src/regimecrc/`), which keeps its working name for import-path stability. In the code and in
+> the output tables, `RegimeCRC (...)` is GeoCRC and `Global CRC` is the paper's standard CRC.
+
+GeoCRC is a post-hoc, model-agnostic layer between a GeoAI model and a decision. The decision maker
+states what counts as a failure (the loss) and how often it may occur on average (the tolerance
+α). GeoCRC then chooses, within each expert-defined region and from that region's earlier events
+only, the least cautious setting of the decision rule whose expected loss stays within α
+(conformal risk control applied within regions). It reports the cost of each regional promise and
+defers the decision to experts where a region has too few earlier events
+(fewer than ⌈1/α − 1⌉). The paper applies it to flood alerts (LSTM forecast, 17 HydroBASINS
+regions), wildfire flags (XGBoost classifier, 9 GACCs) and post-earthquake intensity (an intensity
+prediction equation used outside California, 2 NSHM regions) in North America.
+
+## Quickstart
+
+GeoCRC needs, for every past unit (an event, or a region-year), its loss as a function of the
+setting λ of the rule. A minimal two-region example:
+
+```python
+import numpy as np, pandas as pd
+from regimecrc import step_curve, time_forward, has_loss, above_alpha_test
+
+grid = np.linspace(0, 4, 401)                      # settings λ (here a margin); a larger λ is more cautious
+rng = np.random.default_rng(0)
+year = np.repeat(np.arange(2000, 2024), 2)         # one unit per region and year
+region = np.tile(["West", "East"], 24)
+# for each event of a unit, the margin it would have needed; the model is worse in the East
+curves = np.array([step_curve(rng.normal(0.2 if g == "West" else 1.2, 0.5, 40), grid) for g in region])
+
+score = year >= 2010                               # decide 2010-2023, each year from earlier years only
+kw = dict(calib=has_loss(curves), score=score, infeasible="conservative")
+lam_geo, loss_geo = time_forward(year, region, curves, grid, alpha=0.1, **kw)               # GeoCRC
+lam_std, loss_std = time_forward(year, np.zeros(len(year)), curves, grid, alpha=0.1, **kw)  # standard CRC
+
+units = pd.DataFrame({"region": region, "geocrc": loss_geo, "standard": loss_std})[score]
+print(units.groupby("region").mean().round(3))     # East: 0.041 vs 0.139; West: 0.052 vs 0.000
+print(above_alpha_test(units, "region", alpha=0.1, loss="standard"))   # one-sided t test, Holm across regions
+```
+
+A unit without an event (for example a region-year without floods) has a NaN loss curve; it is
+left out of calibration with `has_loss`, and the threshold functions raise an error if such a unit
+is passed to them by mistake. `lam` is NaN where a region is deferred; with
+`infeasible="conservative"` a region whose history allows no setting gets the most cautious one
+(reported as non-informative).
+
+Main functions:
+
+| Function | What it does |
+|---|---|
+| `crc_threshold`, `plugin_threshold` | the CRC setting from past loss curves (with the floor), and the plug-in baseline |
+| `time_forward` | GeoCRC: one setting per region and time from strictly earlier units of the region |
+| `time_forward_nested` | the same with learned sub-regions inside a parent partition (GeoRegime ablation) |
+| `audit.summarise`, `summarise_weighted` | regional losses with unit or year-clustered bootstrap intervals |
+| `above_alpha_test`, `paired_test`, `between_region_test` | regions above α (Holm), paired rule comparisons, between-region spread (permutation) |
+| `effective_target`, `min_units`, `unit_status` | effective target α_n, minimum history, certified / non-informative / deferred |
+| `regimes.nested_georegimes` | GeoRegime: data-driven regions where no expert partition exists |
+
+## Layout
+
+```
+src/regimecrc/                    the method package (core, audit, regimes, figure style) + tests
+experiments/
+  EXP-003-flood-lstm/             flood alerts: data, LSTM training, GeoCRC runs, sensitivity, figures
+    figure_redesign_2026-10-13/final/   flood figures (method, results, supplement)
+  EXP-004-fpa-fod/                wildfire flags: data, feature table, XGBoost, GeoCRC runs, figures
+    figure_redesign/              wildfire figures
+  EXP-001-earthquake-ipe/         earthquake intensity: DYFI data, IPE, GeoCRC runs, figures
+    figure_redesign/              earthquake figures
+  EXP-005-risk-budget/            cross-case analyses, supplementary tables, Figures 1-3
+```
+
+Every script writes its outputs (CSV tables) next to itself; figures of the case folders go to their
+`out/` folder, the cross-case figures to `figures/` and the LaTeX tables to `manuscript/tables/`.
+
+## Environment
+
+Python 3.11. Tested with the versions in `requirements.txt`:
+
+```
+pip install -r requirements.txt
+```
+
+Point the code to a local data folder (raw data and large intermediate files live there) and make
+the package importable:
+
+```bash
+export REGIMECRC_DATA=/path/to/data          # see "Data" below for its layout
+export PYTHONPATH=$PWD/src
+mkdir -p figures manuscript/tables data/processed
+```
+
+## Data
+
+All data are public. The fetch scripts download them into `$REGIMECRC_DATA`; the links below are the
+sources and versions used.
+
+| Case | Data | Version | Link | Place under `$REGIMECRC_DATA/` |
+|---|---|---|---|---|
+| Flood | Caravan (CAMELS and HYSETS subsets: ERA5-Land forcing, streamflow, attributes), CC BY 4.0 | v1.6 | https://doi.org/10.5281/zenodo.15529786 (`Caravan-nc.tar.gz`, 24.8 GB) | `caravan/` (`fetch.py --only caravan`) |
+| Flood | HydroBASINS, North America (`na`) and Arctic (`ar`), levels 2, 3 and 4 | v1c | https://www.hydrosheds.org/products/hydrobasins (e.g. https://data.hydrosheds.org/file/hydrobasins/standard/hybas_na_lev03_v1c.zip) | `caravan/hydrobasins/` (`fetch.py --only hybas` gets level 3) |
+| Wildfire | Fire Program Analysis fire-occurrence database (FPA FOD), 1992-2024 | 7th edition (RDS-2013-0009.7) | https://doi.org/10.2737/RDS-2013-0009.7 | `fpa_fod/fpa_fod_7th/` |
+| Wildfire | gridMET daily fire weather (erc, bi, fm1000, vpd, vs, th) | 1991-2024 | https://www.climatologylab.org/gridmet.html (files: https://www.northwestknowledge.net/metdata/data/) | `fpa_fod/gridmet/` |
+| Wildfire | NIFC Geographic Area Coordination Center boundaries | current public layer | https://data-nifc.opendata.arcgis.com/ (GACC Boundaries) | `fpa_fod/gacc/nifc_gacc_boundaries.geojson` |
+| Earthquake | USGS ComCat catalogue and "Did You Feel It?" 1 km boxes, M ≥ 4.5, 2000-2024 | queried 2026-10 | https://earthquake.usgs.gov/fdsnws/event/1/ | `eq_dyfi/` (`fetch.py list / fetch / build`) |
+| Earthquake | USGS NSHM 1996-2018 WUS/CEUS boundary | nshmp-haz 2.11.4 | https://code.usgs.gov/ghsc/nshmp/nshmp-haz/-/raw/2.11.4/etc/nshm/wus-ceus-boundary.geojson | `eq_dyfi/aux/nshm2014-2018_wus-ceus-boundary.geojson` |
+| Earthquake | USGS NSHM 2023 active-crust grid polygon (boundary sensitivity) | nshm-conus 6.0.0 | https://code.usgs.gov/ghsc/nshmp/nshms/nshm-conus/-/raw/6.0.0/active-crust/grid/features/grid-system-active.geojson | `eq_dyfi/aux/nshm2023_grid-system-active.geojson` |
+| Earthquake | GHS-POP population grid, epoch 2020, 1 km Mollweide (people issued MMI ≥ VI) | R2023A | https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/GHS_POP_E2020_GLOBE_R2023A_54009_1000_V1_0.zip | `eq_dyfi/aux/ghs_pop/` |
+
+The fetch and build steps (run from each case folder):
+
+```bash
+# flood
+python experiments/EXP-003-flood-lstm/fetch.py --only hybas,caravan
+# wildfire
+python experiments/EXP-004-fpa-fod/fetch.py --out $REGIMECRC_DATA/fpa_fod
+python experiments/EXP-004-fpa-fod/build.py                       # -> fpa_fod/fod_features.parquet
+# earthquake
+cd experiments/EXP-001-earthquake-ipe
+python fetch.py list --minmag 4.5 && python fetch.py fetch --minmag 4.5
+python fetch.py add --event nc75095651 --minmag 4.5               # 2024 Cape Mendocino mainshock, outside the query box
+python fetch.py build --minmag 4.5                                # -> data/processed/eq_dyfi_boxes_conus_m4.5.parquet
+```
+
+## What runs where
+
+- **Stage 1 — models** (the only long step): the flood LSTM is trained once on water years
+  1982-1997 and frozen (`EXP-003/train.py`, writes `lstm.pt` and the forecasts `pred.parquet`;
+  `train.py --basins basins.csv --train-end 1993-09-30 --tag _s93` trains the structure-fold model
+  used only by the GeoRegime ablation). The wildfire XGBoost model is refit inside
+  `EXP-004/run.py` (fixed settings, `random_state=0`). The earthquake model is a fixed equation.
+- **Stage 2 — calibration and audit** (CPU, minutes per run): the case runners score every
+  region-year or event time-forward under no calibration, standard CRC, the regional plug-in and
+  GeoCRC, and write the unit tables and summaries.
+- **Stage 3 — figures and tables**: read only the CSV outputs of Stage 2.
+
+Order per case:
+
+```bash
+# flood (EXP-003)
+python train.py && python train.py --basins basins.csv --train-end 1993-09-30 --tag _s93
+python run.py && python sweep.py && python realism.py
+python fig_extracts.py && python fig_extract_floods.py && python figures.py table
+# wildfire (EXP-004)
+python run.py && python sweep.py && python realism.py && python x10_recalibration.py
+python figure_redesign/fire_extract.py
+# earthquake (EXP-001)
+python run.py && python sweep.py && python realism.py && python x2_calib2007.py
+python figure_redesign/eq_extract.py
+```
+
+## Reproducing the paper
+
+After Stage 2 of all three cases (commands run from the folder of the script):
+
+| Paper element | Command |
+|---|---|
+| Fig. 1 (concept) | drafted from components by `EXP-005/fig_component_*.py` and `fig_concept.py`; assembled in a vector editor |
+| Fig. 2 (method, simulated) | `python EXP-005/fig_method.py` (writes `out/method_draft`; finished in a vector editor) |
+| Fig. 3 (design of the case studies) | `python EXP-005/fig_design.py` |
+| Fig. 4, 7, S1 (flood method, results, tolerances) | `python EXP-003/figure_redesign_2026-10-13/final/fig_flood_{method,results,supp}.py` |
+| Fig. 5, 8, S2 (wildfire) | `python EXP-004/figure_redesign/fig_fire_{method,results,supp}.py` |
+| Fig. 6, 9, S3 (earthquake) | `python EXP-001/figure_redesign/fig_eq_{method,results,supp}.py` |
+| Table S2 (flood regions) | `python EXP-005/fig_regions.py` |
+| Tables S3, S4 (tolerance sweep, regional results) | `python EXP-005/supp_tables.py` |
+| Tables S5-S7 (realism checks) | `python EXP-005/supp_realism_tables.py` |
+| Table S8 (power of the regional test) | `python EXP-005/power_analysis.py` |
+| Table S9 (cost at equal worst-region risk) | `python EXP-005/figures.py` (risk-budget table and frontier), then `python EXP-005/supp_tables_r6.py` |
+| Table S10, Section S11 (scale and zoning) | `python EXP-003/x5_maup.py`, then `supp_tables_r6.py` |
+| Fig. S4, Section S12 (short history) | `python EXP-003/x6_short_history.py && python EXP-005/fig_short_history.py` |
+| Fig. S5, Section S13 (misses within regions) | `python EXP-003/x8_basin_miss.py` |
+| Table S11, Section S14 (stability over time) | `python EXP-005/x11_time_trend.py`, then `supp_tables_r6.py` |
+| Section S10 (regions above α by chance) | `python EXP-005/x9_chance_count.py` |
+| Section S5 (sensitivity analyses) | flood: `fl7_static_indices.py --predict` then `run.py --tag _fl7`; `run.py --obs-only`; `run.py --decluster 7`; `run.py --rp 5`; `fl8_q2pred.py`. Wildfire: `fi7_sensitivity.py`, `c8_default_cutoff.py`. Earthquake: `x2_calib2007.py` |
+| Section S6 (data-driven regions) | printed by the three `run.py` (GeoRegime rows of the unit tables) |
+| Discussion, Spearman ρ of λ against forecast skill | `python EXP-005/confidence_extract.py` |
+| Unit tests | `python -m pytest src/regimecrc/tests -q` |
+
+`EXP-00N` stands for `experiments/EXP-00N-...`.
+
+## Determinism
+
+Calibration, audits and tables are deterministic given the model outputs; the bootstrap intervals
+and permutation tests use fixed seeds. The LSTM is trained with fixed seeds (`torch.manual_seed(0)`),
+but retraining on other hardware may change the forecasts slightly; the XGBoost model uses
+`random_state=0`.
+
+## Citing
+
+```bibtex
+@article{geocrc2026,
+  title   = {GeoCRC: Regionally Risk-controlled Spatial Decision Making for Disaster Management},
+  author  = {Anonymous Author(s)},
+  journal = {International Journal of Geographical Information Science},
+  year    = {2026},
+  note    = {under review}
+}
+```

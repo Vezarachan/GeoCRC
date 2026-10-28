@@ -1,6 +1,6 @@
 """Method figure for Section 2 (2026-10-26): standard CRC vs GeoCRC on simulated events in four abstract regions
 (illustrative numbers, seeded; no particular hazard). Draft of Figure 2: since 2026-10-27 figures/method.pdf is
-Xiayin's hand-edited version (Affinity), so this script writes only out/method_draft.*.
+the hand-edited version (Affinity), so this script writes only out/method_draft.*.
 
 Regions A, B and C have n = 10 past units (region-periods), region D only 2; every unit holds exactly 3 events. An
 event's score is beta by region (A low, B middle, C high, D middle); the seed puts B's own threshold clearly apart

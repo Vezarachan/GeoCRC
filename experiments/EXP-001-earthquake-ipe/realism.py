@@ -1,4 +1,4 @@
-"""EXP-001 realism checks (R3, advisor 2026-10-14): E-R1 and E-R2.
+"""EXP-001 realism checks (R3 review, 2026-10-14): E-R1 and E-R2.
 
 E-R1  Regionally refitted intensity model (the operational analogue of region-specific ShakeMap relations): the AW07
       functional form of run.ipe with the magnitude terms (c2, c3, c7) kept at the California values and the intercept

@@ -19,7 +19,7 @@ from regimecrc.figstyle import REGION_COLS
 
 HERE = Path(__file__).resolve().parent
 E1, E4 = HERE.parent / "EXP-001-earthquake-ipe", HERE.parent / "EXP-004-fpa-fod"
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset"))
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
 ROOT = HERE.parents[1]
 INK, MUTED, FRAME, HOLD = "#1A1A1A", "#555555", "#9A9A9A", "#6B6B6B"
 GEO, GEO_FILL = "#1F4E99", "#E3ECF6"

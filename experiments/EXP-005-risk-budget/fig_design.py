@@ -1,4 +1,4 @@
-"""Experimental design figure: the three cases side by side, in the order of a decision (after the SCoRE panel Xiayin supplied)
+"""Experimental design figure: the three cases side by side, in the order of a decision (after the SCoRE panel)
 and in the style of her Figure 1 (figures/concept.pdf). Each column, top to bottom:
   a new decision unit with an unknown outcome Y -> the GeoAI base model -> the risk to control (loss L) -> GeoCRC with the
   partition it calibrates in (REAL map: HydroBASINS level-3 regions, GACCs, NSHM West / CEUS; region shades only tell regions
@@ -18,7 +18,7 @@ sys.path.insert(0, str(HERE.parents[1] / "src"))
 from regimecrc.figstyle import head_font, head_dx, HEAD_PT
 HDX = head_dx() * 25.4 / 72                                      # letter-to-title gap in mm
 E1, E4 = HERE.parent / "EXP-001-earthquake-ipe", HERE.parent / "EXP-004-fpa-fod"
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset"))
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
 INK, MUTED, FRAME, HOLD = "#1A1A1A", "#6B6B6B", "#9A9A9A", "#8A8A8A"
 GEO, GEO_FILL, BAD = "#1F4E99", "#DCE6F4", "#B2282B"
 mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 8.5,

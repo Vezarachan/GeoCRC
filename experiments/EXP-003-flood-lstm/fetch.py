@@ -19,7 +19,7 @@ import argparse, json, os, subprocess, tarfile
 from pathlib import Path
 import pandas as pd, requests
 
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 ZEN = "https://zenodo.org/records/15529786/files/Caravan-nc.tar.gz?download=1"
 WBD = "https://hydro.nationalmap.gov/arcgis/rest/services/wbd/MapServer/1/query"
 KEEP = ("Caravan-nc/attributes/camels/", "Caravan-nc/attributes/hysets/", "Caravan-nc/licenses/camels/",

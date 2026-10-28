@@ -17,7 +17,7 @@ from regimecrc.figstyle import DIV, REGION_COLS
 
 HERE = Path(__file__).resolve().parent
 EXP3 = HERE.parent / "EXP-003-flood-lstm"
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "caravan"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
 ALPHA, B, YEAR = 0.3, 1.0, 2013
 NEED = math.ceil(B / ALPHA - 1)                                        # 3 past years needed at alpha = 0.3
 RIO, GB = "7030049270", "7030073620"

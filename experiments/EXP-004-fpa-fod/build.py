@@ -14,7 +14,7 @@ import numpy as np, pandas as pd, xarray as xr
 import shapely
 from shapely.geometry import shape
 
-DATA = Path(os.environ.get("REGIMECRC_DATA", "/Users/xiayinlou/Academy/Research/Project/2026/RegimeCRC/dataset")) / "fpa_fod"
+DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "fpa_fod"
 DB = DATA / "fpa_fod_7th" / "sqlite" / "Data" / "FPA_FOD_20260615.sqlite"
 GACC = DATA / "gacc" / "nifc_gacc_boundaries.geojson"
 GRIDMET = DATA / "gridmet"
