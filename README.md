@@ -198,7 +198,7 @@ but retraining on other hardware may change the forecasts slightly; the XGBoost 
   author  = {Anonymous Author(s)},
   journal = {International Journal of Geographical Information Science},
   year    = {2026},
-  note    = {under review}
+  note    = {under review; code: https://anonymous.4open.science/r/GeoCRC-2866/}
 }
 ```
 
