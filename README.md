@@ -158,26 +158,26 @@ python figure_redesign/eq_extract.py
 
 After Stage 2 of all three cases (commands run from the folder of the script):
 
-| Paper element | Command |
+| Paper element (output file in `figures/` or `manuscript/tables/`) | Command |
 |---|---|
-| Fig. 1 (concept) | drafted from components by `EXP-005/fig_component_*.py` and `fig_concept.py`; assembled in a vector editor |
-| Fig. 2 (method, simulated) | `python EXP-005/fig_method.py` (writes `out/method_draft`; finished in a vector editor) |
-| Fig. 3 (design of the case studies) | `python EXP-005/fig_design.py` |
-| Fig. 4, 7, S1 (flood method, results, tolerances) | `python EXP-003/figure_redesign_2026-10-13/final/fig_flood_{method,results,supp}.py` |
-| Fig. 5, 8, S2 (wildfire) | `python EXP-004/figure_redesign/fig_fire_{method,results,supp}.py` |
-| Fig. 6, 9, S3 (earthquake) | `python EXP-001/figure_redesign/fig_eq_{method,results,supp}.py` |
-| Table S2 (flood regions) | `python EXP-005/fig_regions.py` |
-| Tables S3, S4 (tolerance sweep, regional results) | `python EXP-005/supp_tables.py` |
-| Tables S5-S7 (realism checks) | `python EXP-005/supp_realism_tables.py` |
-| Table S8 (power of the regional test) | `python EXP-005/power_analysis.py` |
-| Table S9 (cost at equal worst-region risk) | `python EXP-005/figures.py` (risk-budget table and frontier), then `python EXP-005/supp_tables_r6.py` |
-| Table S10, Section S11 (scale and zoning) | `python EXP-003/x5_maup.py`, then `supp_tables_r6.py` |
-| Fig. S4, Section S12 (short history) | `python EXP-003/x6_short_history.py && python EXP-005/fig_short_history.py` |
-| Fig. S5, Section S13 (misses within regions) | `python EXP-003/x8_basin_miss.py` |
-| Table S11, Section S14 (stability over time) | `python EXP-005/x11_time_trend.py`, then `supp_tables_r6.py` |
-| Section S10 (regions above α by chance) | `python EXP-005/x9_chance_count.py` |
-| Section S5 (sensitivity analyses) | flood: `fl7_static_indices.py --predict` then `run.py --tag _fl7`; `run.py --obs-only`; `run.py --decluster 7`; `run.py --rp 5`; `fl8_q2pred.py`. Wildfire: `fi7_sensitivity.py`, `c8_default_cutoff.py`. Earthquake: `x2_calib2007.py` |
-| Section S6 (data-driven regions) | printed by the three `run.py` (GeoRegime rows of the unit tables) |
+| Fig. 1 (`fig_concept`) | drafted from components by `EXP-005/fig_component_*.py` and `fig_concept.py`; assembled in a vector editor (source `figures/src/fig_concept.afdesign`) |
+| Fig. 2 (`fig_method`, simulated) | `python EXP-005/fig_method.py` (writes `out/method_draft`; finished in a vector editor, source `figures/src/fig_method.afdesign`) |
+| Fig. 3 (`fig_design`) | `python EXP-005/fig_design.py` |
+| Fig. 4, 7, S2 (`fig_flood-method`, `fig_flood-results`, `figS_flood-tolerance`) | `python EXP-003/figure_redesign_2026-10-13/final/fig_flood_{method,results,supp}.py` (writes `out/`) |
+| Fig. 5, 8, S3 (`fig_wildfire-method`, `fig_wildfire-results`, `figS_wildfire-tolerance`) | `python EXP-004/figure_redesign/fig_fire_{method,results,supp}.py` (writes `out/`) |
+| Fig. 6, 9, S4 (`fig_earthquake-method`, `fig_earthquake-results`, `figS_earthquake-tolerance`) | `python EXP-001/figure_redesign/fig_eq_{method,results,supp}.py` (writes `out/`) |
+| Fig. S1 (`figS_regions`) and Table S2 (flood regions) | `python EXP-005/fig_regions.py` |
+| Tables S3, S5 (regional results, tolerance sweep) | `python EXP-005/supp_tables.py` |
+| Table S4 (power of the regional test) | `python EXP-005/power_analysis.py` |
+| Section S4 (regions above α by chance) | `python EXP-005/x9_chance_count.py` |
+| Table S6 (cost at equal worst-region risk) | `python EXP-005/figures.py` (risk-budget table and frontier), then `python EXP-005/supp_tables_r6.py` |
+| Tables S7-S9 (realism checks) | `python EXP-005/supp_realism_tables.py` |
+| Section S7 (sensitivity analyses) | flood: `fl7_static_indices.py --predict` then `run.py --tag _fl7`; `run.py --obs-only`; `run.py --decluster 7`; `run.py --rp 5`; `fl8_q2pred.py`. Wildfire: `fi7_sensitivity.py`, `c8_default_cutoff.py`. Earthquake: `x2_calib2007.py` |
+| Section S8, learned regions | printed by the three `run.py` (GeoRegime rows of the unit tables) |
+| Section S8, scale and zoning (Table S10) | `python EXP-003/x5_maup.py`, then `supp_tables_r6.py` |
+| Section S8, misses within regions (Fig. S5, `figS_basin-misses`) | `python EXP-003/x8_basin_miss.py` |
+| Section S9, short history (Fig. S6, `figS_short-history`) | `python EXP-003/x6_short_history.py && python EXP-005/fig_short_history.py` |
+| Table S11, Section S10 (stability over time) | `python EXP-005/x11_time_trend.py`, then `supp_tables_r6.py` |
 | Discussion, Spearman ρ of λ against forecast skill | `python EXP-005/confidence_extract.py` |
 | Unit tests | `python -m pytest src/regimecrc/tests -q` |
 
