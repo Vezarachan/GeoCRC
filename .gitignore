@@ -1,0 +1,21 @@
+# Only the code needed to reproduce the results is tracked:
+# the shared package (src/regimecrc) and the case scripts (experiments/**/*.py).
+/*
+!/.gitignore
+!/src/
+!/experiments/
+
+/experiments/**
+!/experiments/**/
+!/experiments/**/*.py
+
+# Not part of the reproduction: talk sketches and unused figure variants
+/experiments/EXP-005-risk-budget/cp_crc_geocrc_sketch/
+/experiments/EXP-005-risk-budget/fig_method_variants/
+
+# Generated files
+**/out/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
