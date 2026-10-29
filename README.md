@@ -26,83 +26,100 @@ pip install -e .                      # the geocrc package, with numpy, pandas, 
 pip install -r requirements.txt       # only to reproduce the paper's three cases
 ```
 
-## Quickstart
+## Quickstart: flood alerts
 
-**What GeoCRC needs.** Decisions are taken for *units*: an event (an earthquake) or a region-period (a
-region-year of floods). Each unit has a region, a time and a *loss curve*: its loss at every setting λ of
-the decision rule, for example the share of its events that the rule misses. λ runs over a grid of
-candidate settings, ordered from the least to the most cautious. If your rule becomes more cautious as
-its parameter goes down, such as an alert threshold, use the position in the ordered list as λ.
-`step_curve(r, grid)` builds a loss curve from r, the setting each event would have needed: an event is
-missed when r > λ.
+`python examples/flood_quickstart.py` runs every step below on the paper's flood data
+(`examples/flood_floods.csv`, 19,247 floods in 17 regions, water years 1998–2018).
 
-**What it returns.** For each unit to decide, the least cautious λ whose calibration risk on the earlier
-units of the same region stays within the tolerance α. With fewer than ⌈1/α − 1⌉ earlier units, the
-region has too little history and the unit is deferred (λ is NaN).
+**The decision.** A forecast model gives every basin, each evening, the highest flow expected in the
+next three days. The rule alerts a basin when this forecast reaches m times the basin's flood level.
+The setting m is what GeoCRC chooses: a lower m means more alerts, fewer missed floods and more days
+on alert. **The risk** to control is the share of a region's floods that are missed, and the
+tolerance is α = 0.3: on average, at most 30% of a region's floods may be missed. **The data** is
+one row per past flood, with its region, its water year and r, the forecast on the evenings before
+the flood divided by the flood level. A flood is warned at m exactly when r ≥ m.
 
-### 1. One region, one decision
+### Step 1. Define the loss of a unit at every setting
 
-```python
-import numpy as np
-from geocrc import step_curve, crc_threshold
-
-grid = np.linspace(0, 3, 301)                    # candidate safety margins λ; a larger λ is more cautious
-rng = np.random.default_rng(0)
-past = [rng.normal(0.5, 0.6, 50) for _ in range(12)]     # 12 past events: the margin 50 places would have needed
-curves = np.array([step_curve(r, grid) for r in past])   # one loss curve per event: share of places missed at λ
-lam = crc_threshold(curves, grid, alpha=0.1)             # expected share missed on the next event <= 0.1
-print(f"margin for the next event: {lam:.2f}")           # 1.60
-```
-
-### 2. Several regions, decided over time
+A unit is what one decision covers, here a region-year. Its loss curve gives its loss at every
+candidate setting, ordered from the least to the most cautious.
 
 ```python
 import numpy as np, pandas as pd
-from geocrc import step_curve, time_forward, has_loss, above_alpha_test
+from geocrc import crc_threshold, time_forward, has_loss, above_alpha_test
 
-grid = np.linspace(0, 3, 301)
-rng = np.random.default_rng(1)
-year = np.repeat(np.arange(2000, 2024), 2)                # one unit per region and year
-region = np.tile(["West", "East"], 24)
-needed = [rng.normal(0.2 if g == "West" else 1.2, 0.5, 40) for g in region]   # the model is worse in the East
-curves = np.array([step_curve(r, grid) for r in needed])
+floods = pd.read_csv("examples/flood_floods.csv")   # region, water_year, r
+mults = np.r_[np.geomspace(5, 0.1, 100), 0.0]       # candidate multipliers, least cautious first; 0 = alert every day
+grid = np.arange(len(mults))                         # GeoCRC works on positions in this list
+ALPHA = 0.3
 
-score = year >= 2010                                      # decide 2010-2023, each year from earlier years only
-kw = dict(calib=has_loss(curves), score=score, infeasible="conservative")
-lam_geo, loss_geo = time_forward(year, region, curves, grid, alpha=0.1, **kw)                    # GeoCRC
-lam_std, loss_std = time_forward(year, np.full(len(year), "all"), curves, grid, alpha=0.1, **kw) # standard CRC
-
-res = pd.DataFrame({"year": year, "region": region, "lam_std": lam_std, "loss_std": loss_std,
-                    "lam_geo": lam_geo, "loss_geo": loss_geo})[score]
-print(res.groupby("region")[["lam_std", "lam_geo", "loss_std", "loss_geo"]].mean().round(2))
-#         lam_std  lam_geo  loss_std  loss_geo
-# East       1.73     2.09      0.17      0.05
-# West       1.73     1.04      0.00      0.06
-print(above_alpha_test(res, "region", alpha=0.1, loss="loss_std")[["region", "p_t_holm"]].round(4))
-# East 0.0003, West 1.0: under standard CRC the East is significantly above α
+def loss_curve(r):
+    """Share of a region-year's floods that each multiplier misses."""
+    r = np.asarray(r)
+    return np.array([np.mean(r < m) for m in mults])
 ```
 
-Standard CRC gives both regions one margin: the East misses 17% of its places, significantly more than
-α = 0.1 (Holm-adjusted p < 0.001), and the West is over-protected. GeoCRC raises the East's margin and
-lowers the West's, and both stay near α.
-
-### 3. Your own data
+### Step 2. Decide: one setting per region, from its own history
 
 ```python
-# events: one row per event (or place), with its unit, region, time and the setting r it would have needed
-g = events.groupby("unit")
-curves = np.array([step_curve(d.r, grid) for _, d in g])
-meta = g.agg(region=("region", "first"), time=("time", "first"))
-score = (meta.time >= 2010).to_numpy()                    # the units to decide; all units can calibrate later ones
-lam, loss = time_forward(meta.time.to_numpy(), meta.region.to_numpy(), curves, grid, alpha=0.1,
-                         calib=has_loss(curves), score=score, infeasible="conservative")
-out = meta.assign(lam=lam, loss=loss)[score]              # one row per decided unit: its setting and realised loss
+past = floods[floods.water_year < 2013]              # deciding for water year 2013: only earlier years
+setting = {}
+for region, d in past.groupby("region"):
+    curves = np.array([loss_curve(y.r) for _, y in d.groupby("water_year")])
+    k = crc_threshold(curves, grid, ALPHA)           # NaN: too little history, defer to experts
+    setting[region] = mults[int(k)]
+print(round(setting["Rio Grande"], 2), round(setting["Mackenzie"], 2))   # 0.2 0.81
 ```
 
-In `out`, NaN in `lam` means the unit was deferred; the end of the grid means the region's history allows
-no other setting (non-informative). A unit without
-an event, such as a region-year without floods, has a NaN loss curve. `has_loss` leaves it out of
-calibration, and it still receives a setting and a cost.
+The decision for every evening of 2013 is then: **alert basin b of region g when its forecast reaches
+`setting[g]` times its flood level.** The model misses many floods in the Rio Grande, so this region
+alerts already at 0.20 of the flood level; in the Mackenzie it alerts at 0.81. Pooling all regions,
+standard CRC would use one multiplier, 0.59, everywhere. A region with fewer than ⌈1/α − 1⌉ = 3
+earlier years with floods gets NaN: GeoCRC defers its decision to experts. Next year, 2013 joins the
+history and the settings are recomputed.
+
+### Step 3. Check the decisions after the fact
+
+`time_forward` replays Step 2 for every region and year, each time from the years before it, and
+returns the setting and the realised loss of each unit.
+
+```python
+ry = [(g, y, loss_curve(d.r)) for (g, y), d in floods.groupby(["region", "water_year"])]
+region = np.array([g for g, _, _ in ry]); year = np.array([y for _, y, _ in ry]); curves = np.array([c for *_, c in ry])
+score = year >= 2007                                 # decide 2007-2018
+k_geo, loss_geo = time_forward(year, region, curves, grid, ALPHA, calib=has_loss(curves), score=score)
+res = pd.DataFrame({"region": region, "year": year, "geocrc": loss_geo})[score]
+print(res.groupby("region").geocrc.mean().round(3))  # each region's share of floods missed, e.g. Rio Grande 0.174
+```
+
+The example script adds standard CRC and the regional test. Standard CRC leaves the Rio Grande at
+0.685, Texas Gulf at 0.546 and the US Northeast at 0.435, all significantly above α. GeoCRC brings them
+to 0.174, 0.226 and 0.212, and no region is significantly above α (Table O2.1 of the online supplement).
+
+### Your own loss and risk
+
+The loss can be anything you can compute for a past unit at every setting, if it
+
+- is bounded, between 0 and some B (pass `B=` when B is not 1);
+- does not grow as the setting becomes more cautious;
+- is at most α at the most cautious setting (alerting every day misses no flood).
+
+The risk is the expected loss of a new unit, and α is its tolerance. For example, to allow on average
+at most one missed flood per region and year, count the missed floods (capped at 5):
+
+```python
+def missed_floods(r, cap=5):
+    r = np.asarray(r)
+    return np.array([min((r < m).sum(), cap) for m in mults])
+
+curves = np.array([missed_floods(y.r) for _, y in past[past.region == "Rio Grande"].groupby("water_year")])
+k = crc_threshold(curves, grid, alpha=1.0, B=5)      # Rio Grande, 2013: multiplier 0.12
+```
+
+Other decisions follow the same pattern. For an intensity warning (the paper's earthquake case), the
+setting is a margin λ added to the predicted intensity, and the loss is the share of places whose
+observed intensity exceeds the issued one. For such losses, `step_curve(r, grid)` builds the curve
+from r = observed − predicted, the margin each place would have needed.
 
 Main functions:
 
@@ -121,6 +138,8 @@ Main functions:
 ```
 src/geocrc/                       the method: CRC within regions, time-forward calibration, regional tests, learned regions; unit tests
 src/paperfigs/                    figure style and plotting helpers of the paper (not part of the method)
+examples/                         the quickstart on the paper's flood data (flood_quickstart.py, flood_floods.csv)
+docs/                             the online supplement (index.html, served by GitHub Pages)
 experiments/
   EXP-003-flood-lstm/             flood alerts: data, LSTM training, GeoCRC runs, sensitivity, figures
     figure_redesign_2026-10-13/final/   flood figures (method, results, supplement)
@@ -235,6 +254,7 @@ After Stage 2 of all three cases (commands run from the folder of the script):
 | O8 short history (static figure `figS_short-history`) | `python EXP-003/x6_short_history.py && python EXP-005/fig_short_history.py` |
 | O9 stability over time | `python EXP-005/x11_time_trend.py` |
 | Discussion, Spearman ρ of λ against forecast skill | `python EXP-005/confidence_extract.py` |
+| Quickstart data (`examples/flood_floods.csv`) | `python EXP-003/example_data.py` (from `fig_extract_floods.csv`) |
 | Unit tests | `python -m pytest src/geocrc/tests -q` |
 
 `EXP-00N` stands for `experiments/EXP-00N-...`.
