@@ -7,6 +7,10 @@
 !/LICENSE
 !/src/
 !/experiments/
+!/docs/
+/docs/*
+!/docs/index.html
+!/docs/.nojekyll
 
 /experiments/**
 !/experiments/**/
