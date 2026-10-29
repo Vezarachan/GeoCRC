@@ -17,37 +17,92 @@ defers the decision to experts where a region has too few earlier events
 regions), wildfire flags (XGBoost classifier, 9 GACCs) and post-earthquake intensity (an intensity
 prediction equation used outside California, 2 NSHM regions) in North America.
 
+## Install
+
+Download or clone this repository, then, in its folder:
+
+```bash
+pip install -e .                      # the geocrc package, with numpy, pandas, scipy and scikit-learn
+pip install -r requirements.txt       # only to reproduce the paper's three cases
+```
+
 ## Quickstart
 
-GeoCRC needs, for every past unit (an event, or a region-year), its loss as a function of the
-setting λ of the rule. A minimal two-region example:
+**What GeoCRC needs.** Decisions are taken for *units*: an event (an earthquake) or a region-period (a
+region-year of floods). Each unit has a region, a time and a *loss curve*: its loss at every setting λ of
+the decision rule, for example the share of its events that the rule misses. λ runs over a grid of
+candidate settings, ordered from the least to the most cautious. If your rule becomes more cautious as
+its parameter goes down, such as an alert threshold, use the position in the ordered list as λ.
+`step_curve(r, grid)` builds a loss curve from r, the setting each event would have needed: an event is
+missed when r > λ.
+
+**What it returns.** For each unit to decide, the least cautious λ whose calibration risk on the earlier
+units of the same region stays within the tolerance α. With fewer than ⌈1/α − 1⌉ earlier units, the
+region has too little history and the unit is deferred (λ is NaN).
+
+### 1. One region, one decision
+
+```python
+import numpy as np
+from geocrc import step_curve, crc_threshold
+
+grid = np.linspace(0, 3, 301)                    # candidate safety margins λ; a larger λ is more cautious
+rng = np.random.default_rng(0)
+past = [rng.normal(0.5, 0.6, 50) for _ in range(12)]     # 12 past events: the margin 50 places would have needed
+curves = np.array([step_curve(r, grid) for r in past])   # one loss curve per event: share of places missed at λ
+lam = crc_threshold(curves, grid, alpha=0.1)             # expected share missed on the next event <= 0.1
+print(f"margin for the next event: {lam:.2f}")           # 1.60
+```
+
+### 2. Several regions, decided over time
 
 ```python
 import numpy as np, pandas as pd
 from geocrc import step_curve, time_forward, has_loss, above_alpha_test
 
-grid = np.linspace(0, 4, 401)                      # settings λ (here a margin); a larger λ is more cautious
-rng = np.random.default_rng(0)
-year = np.repeat(np.arange(2000, 2024), 2)         # one unit per region and year
+grid = np.linspace(0, 3, 301)
+rng = np.random.default_rng(1)
+year = np.repeat(np.arange(2000, 2024), 2)                # one unit per region and year
 region = np.tile(["West", "East"], 24)
-# for each event of a unit, the margin it would have needed; the model is worse in the East
-curves = np.array([step_curve(rng.normal(0.2 if g == "West" else 1.2, 0.5, 40), grid) for g in region])
+needed = [rng.normal(0.2 if g == "West" else 1.2, 0.5, 40) for g in region]   # the model is worse in the East
+curves = np.array([step_curve(r, grid) for r in needed])
 
-score = year >= 2010                               # decide 2010-2023, each year from earlier years only
+score = year >= 2010                                      # decide 2010-2023, each year from earlier years only
 kw = dict(calib=has_loss(curves), score=score, infeasible="conservative")
-lam_geo, loss_geo = time_forward(year, region, curves, grid, alpha=0.1, **kw)               # GeoCRC
-lam_std, loss_std = time_forward(year, np.zeros(len(year)), curves, grid, alpha=0.1, **kw)  # standard CRC
+lam_geo, loss_geo = time_forward(year, region, curves, grid, alpha=0.1, **kw)                    # GeoCRC
+lam_std, loss_std = time_forward(year, np.full(len(year), "all"), curves, grid, alpha=0.1, **kw) # standard CRC
 
-units = pd.DataFrame({"region": region, "geocrc": loss_geo, "standard": loss_std})[score]
-print(units.groupby("region").mean().round(3))     # East: 0.041 vs 0.139; West: 0.052 vs 0.000
-print(above_alpha_test(units, "region", alpha=0.1, loss="standard"))   # one-sided t test, Holm across regions
+res = pd.DataFrame({"year": year, "region": region, "lam_std": lam_std, "loss_std": loss_std,
+                    "lam_geo": lam_geo, "loss_geo": loss_geo})[score]
+print(res.groupby("region")[["lam_std", "lam_geo", "loss_std", "loss_geo"]].mean().round(2))
+#         lam_std  lam_geo  loss_std  loss_geo
+# East       1.73     2.09      0.17      0.05
+# West       1.73     1.04      0.00      0.06
+print(above_alpha_test(res, "region", alpha=0.1, loss="loss_std")[["region", "p_t_holm"]].round(4))
+# East 0.0003, West 1.0: under standard CRC the East is significantly above α
 ```
 
-A unit without an event (for example a region-year without floods) has a NaN loss curve; it is
-left out of calibration with `has_loss`, and the threshold functions raise an error if such a unit
-is passed to them by mistake. `lam` is NaN where a region is deferred; with
-`infeasible="conservative"` a region whose history allows no setting gets the most cautious one
-(reported as non-informative).
+Standard CRC gives both regions one margin: the East misses 17% of its places, significantly more than
+α = 0.1 (Holm-adjusted p < 0.001), and the West is over-protected. GeoCRC raises the East's margin and
+lowers the West's, and both stay near α.
+
+### 3. Your own data
+
+```python
+# events: one row per event (or place), with its unit, region, time and the setting r it would have needed
+g = events.groupby("unit")
+curves = np.array([step_curve(d.r, grid) for _, d in g])
+meta = g.agg(region=("region", "first"), time=("time", "first"))
+score = (meta.time >= 2010).to_numpy()                    # the units to decide; all units can calibrate later ones
+lam, loss = time_forward(meta.time.to_numpy(), meta.region.to_numpy(), curves, grid, alpha=0.1,
+                         calib=has_loss(curves), score=score, infeasible="conservative")
+out = meta.assign(lam=lam, loss=loss)[score]              # one row per decided unit: its setting and realised loss
+```
+
+In `out`, NaN in `lam` means the unit was deferred; the end of the grid means the region's history allows
+no other setting (non-informative). A unit without
+an event, such as a region-year without floods, has a NaN loss curve. `has_loss` leaves it out of
+calibration, and it still receives a setting and a cost.
 
 Main functions:
 

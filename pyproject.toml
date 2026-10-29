@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geocrc"
+version = "0.1.0"
+description = "GeoCRC: conformal risk control calibrated within geographic regions, with time-forward evaluation"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+dependencies = ["numpy", "pandas", "scipy", "scikit-learn"]
+
+[project.optional-dependencies]
+regions = ["libpysal", "joblib"]   # learned regions (GeoRegime)
+test = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["geocrc*"]
