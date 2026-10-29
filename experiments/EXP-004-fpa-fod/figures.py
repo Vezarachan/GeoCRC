@@ -35,7 +35,7 @@ from shapely.geometry import shape
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(HERE))
-from regimecrc import plotting as M
+from paperfigs import plotting as M
 import run as R
 
 FIG = ROOT / "figures"

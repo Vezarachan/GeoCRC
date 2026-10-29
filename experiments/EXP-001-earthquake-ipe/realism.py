@@ -24,7 +24,7 @@ import numpy as np, pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "src"))
 import run as R
-from regimecrc import step_curve, time_forward, above_alpha_test, between_region_test, effective_target, unit_status
+from geocrc import step_curve, time_forward, above_alpha_test, between_region_test, effective_target, unit_status
 
 ALPHA, MIN_FIT = 0.10, 5
 H = {"West": 14.0, "CEUS": 17.0}

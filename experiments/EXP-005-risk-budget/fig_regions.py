@@ -46,7 +46,7 @@ DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research
 OUT = ROOT / "figures"
 TABLE = ROOT / "manuscript" / "tables" / "tabS_flood-regions.tex"
 
-from regimecrc.figstyle import style, head_font, head_dx, BODY_PT, SMALL_PT   # noqa: E402
+from paperfigs.figstyle import style, head_font, head_dx, BODY_PT, SMALL_PT   # noqa: E402
 style()
 PASTEL = ["#CFE0EE", "#F3DDBB", "#D5E8CF", "#E7D4E8", "#F4E3A5", "#D9D9D9"]   # partition fills, neighbours differ
 LAND_OUT = "#F2F2F2"                                                          # land outside the study regions

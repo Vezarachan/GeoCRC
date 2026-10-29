@@ -20,7 +20,7 @@ from matplotlib.transforms import offset_copy
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc.figstyle import style, head_font, head_dx, GEO_BLUE, ALPHA_RED, LATER, HOLD, SMALL_PT
+from paperfigs.figstyle import style, head_font, head_dx, GEO_BLUE, ALPHA_RED, LATER, HOLD, SMALL_PT
 
 style()
 X = pd.read_csv(ROOT / "experiments/EXP-003-flood-lstm/x6_short_history.csv")

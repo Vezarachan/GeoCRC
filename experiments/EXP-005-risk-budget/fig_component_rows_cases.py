@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl, matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
-from regimecrc.figstyle import DIV, REGION_COLS
+from paperfigs.figstyle import DIV, REGION_COLS
 
 HERE = Path(__file__).resolve().parent
 E1, E4 = HERE.parent / "EXP-001-earthquake-ipe", HERE.parent / "EXP-004-fpa-fod"

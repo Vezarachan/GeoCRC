@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl, matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, ConnectionPatch
-from regimecrc.figstyle import DIV
+from paperfigs.figstyle import DIV
 
 HERE = Path(__file__).resolve().parent
 EXP3 = HERE.parent / "EXP-003-flood-lstm"

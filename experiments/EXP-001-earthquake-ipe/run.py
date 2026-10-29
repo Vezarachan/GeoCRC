@@ -26,7 +26,7 @@ import numpy as np, pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc import (OUTSIDE, step_curve, time_forward, georegime_partition, assign_nearest, grid_cells, summarise,
+from geocrc import (OUTSIDE, step_curve, time_forward, georegime_partition, assign_nearest, grid_cells, summarise,
                        min_units, select_n_regimes, effective_target, above_alpha_test, paired_test, unit_status)
 
 HERE = Path(__file__).resolve().parent

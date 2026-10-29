@@ -39,7 +39,7 @@ BIB = ROOT / "manuscript" / "02_references.bib"
 sys.path[:0] = [str(HERE), str(ROOT / "src")]
 from supp_tables import FLOOD, FIRE                                          # noqa: E402  region names as in the tables
 from online_method_steps import method_steps, stage                          # noqa: E402  data of the walk-through
-from regimecrc.figstyle import (NAT_GREY, PLUG, GEO_BLUE, ALPHA_RED, BAD, REGION_COLS, LATER, HOLD)   # noqa: E402
+from paperfigs.figstyle import (NAT_GREY, PLUG, GEO_BLUE, ALPHA_RED, BAD, REGION_COLS, LATER, HOLD)   # noqa: E402
 
 CDN = "https://cdn.jsdelivr.net/npm/"
 LIBS = ("vega@5.30.0/build/vega.min.js", "vega-lite@5.21.0/build/vega-lite.min.js", "vega-embed@6.26.0/build/vega-embed.min.js")

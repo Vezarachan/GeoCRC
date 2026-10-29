@@ -1,4 +1,4 @@
-"""Core of RegimeCRC: event loss curves, the CRC threshold, and time-forward calibration within regimes.
+"""Core of GeoCRC: event loss curves, the CRC threshold, and time-forward calibration within regimes.
 
 Notation
 --------
@@ -105,7 +105,7 @@ def threshold(curves, grid, alpha, B: float = 1.0, rule: str = "crc", infeasible
 def time_forward(time: Sequence, regime: Sequence, curves: np.ndarray, grid: np.ndarray, alpha: float,
                  calib: Optional[np.ndarray] = None, score: Optional[np.ndarray] = None, B: float = 1.0,
                  avail: Optional[Sequence] = None, rule: str = "crc", infeasible: str = "defer"):
-    """Time-forward RegimeCRC.
+    """Time-forward GeoCRC.
 
     For every unit u to be scored, the threshold uses only units whose label was available before the decision,
     avail < time[u] (avail defaults to time: labels known at once), of the same regime, with calib == True.
@@ -136,7 +136,7 @@ def time_forward(time: Sequence, regime: Sequence, curves: np.ndarray, grid: np.
 def time_forward_nested(time, child, parent, curves, p_time, p_parent, p_curves, grid, alpha,
                         calib=None, p_calib=None, score=None, B=1.0, min_child=None, avail=None, p_avail=None,
                         rule="crc", infeasible="defer"):
-    """Two-level time-forward RegimeCRC: learned sub-regimes inside a label-free partition.
+    """Two-level time-forward GeoCRC: learned sub-regimes inside a label-free partition.
 
     Child units (e.g. event x learned sub-regime) are certified with earlier child units of the same sub-regime that
     pass `calib` (units independent of the data that drew the sub-regimes). If there are fewer than `min_child` of them
@@ -187,7 +187,7 @@ def purity_power(gamma: np.ndarray, target: float = 0.85, p_grid=(1, 2, 3, 4, 6,
 def time_forward_membership(time, parent, r_boxes, retained, sub_parent, c_time, c_sub, c_curves, p_time, p_parent,
                             p_curves, grid, alpha, c_ok=None, p_ok=None, score=None, parent_rung=True, min_child=None,
                             B=1.0):
-    """Time-forward RegimeCRC with soft sub-regime membership (trimmed max over plausible sub-regimes).
+    """Time-forward GeoCRC with soft sub-regime membership (trimmed max over plausible sub-regimes).
 
     Scored units (e.g. event x label-free parent region) carry box-level required margins r_boxes[u] and a boolean
     matrix retained[u] (boxes x sub-regimes) of the sub-regimes each box plausibly belongs to (membership >= tau, plus

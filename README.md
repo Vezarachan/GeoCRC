@@ -3,9 +3,9 @@
 Code for *"GeoCRC: Regionally Risk-controlled Spatial Decision Making for Disaster Management"*
 (International Journal of Geographical Information Science, under review).
 
-> Naming note: the paper's method is **GeoCRC**; it is implemented in the `regimecrc` package
-> (`src/regimecrc/`), which keeps its working name for import-path stability. In the code and in
-> the output tables, `RegimeCRC (...)` is GeoCRC and `Global CRC` is the paper's standard CRC.
+> Naming note: the method is implemented in the `geocrc` package (`src/geocrc/`). In the output
+> tables of the analysis, `RegimeCRC (...)` is GeoCRC (its working name during the analysis) and
+> `Global CRC` is the paper's standard CRC.
 
 GeoCRC is a post-hoc, model-agnostic layer between a GeoAI model and a decision. The decision maker
 states what counts as a failure (the loss) and how often it may occur on average (the tolerance
@@ -24,7 +24,7 @@ setting λ of the rule. A minimal two-region example:
 
 ```python
 import numpy as np, pandas as pd
-from regimecrc import step_curve, time_forward, has_loss, above_alpha_test
+from geocrc import step_curve, time_forward, has_loss, above_alpha_test
 
 grid = np.linspace(0, 4, 401)                      # settings λ (here a margin); a larger λ is more cautious
 rng = np.random.default_rng(0)
@@ -64,7 +64,8 @@ Main functions:
 ## Layout
 
 ```
-src/regimecrc/                    the method package (core, audit, regimes, figure style) + tests
+src/geocrc/                       the method: CRC within regions, time-forward calibration, regional tests, learned regions; unit tests
+src/paperfigs/                    figure style and plotting helpers of the paper (not part of the method)
 experiments/
   EXP-003-flood-lstm/             flood alerts: data, LSTM training, GeoCRC runs, sensitivity, figures
     figure_redesign_2026-10-13/final/   flood figures (method, results, supplement)
@@ -179,7 +180,7 @@ After Stage 2 of all three cases (commands run from the folder of the script):
 | O8 short history (static figure `figS_short-history`) | `python EXP-003/x6_short_history.py && python EXP-005/fig_short_history.py` |
 | O9 stability over time | `python EXP-005/x11_time_trend.py` |
 | Discussion, Spearman ρ of λ against forecast skill | `python EXP-005/confidence_extract.py` |
-| Unit tests | `python -m pytest src/regimecrc/tests -q` |
+| Unit tests | `python -m pytest src/geocrc/tests -q` |
 
 `EXP-00N` stands for `experiments/EXP-00N-...`.
 

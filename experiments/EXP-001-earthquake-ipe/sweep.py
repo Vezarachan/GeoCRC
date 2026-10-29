@@ -10,7 +10,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src")); sys.path.insert(0, str(HERE))
 import run as R
-from regimecrc import summarise, above_alpha_test
+from geocrc import summarise, above_alpha_test
 
 ALPHAS = (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50)
 SHORT = {"RegimeCRC (NSHM)": "RegimeCRC", "Regional plug-in (NSHM)": "Regional plug-in"}

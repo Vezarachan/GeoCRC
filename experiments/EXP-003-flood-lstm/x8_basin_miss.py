@@ -63,7 +63,7 @@ def draw(P):
     import geopandas as gpd
     import matplotlib.pyplot as plt
     from matplotlib.colors import TwoSlopeNorm
-    from regimecrc.figstyle import style, DIV, BODY_PT, SMALL_PT
+    from paperfigs.figstyle import style, DIV, BODY_PT, SMALL_PT
     style()                                       # house standard: printed at full width (180 mm), sizes literal
     h = pd.concat([gpd.read_file(R.DATA / "hydrobasins" / f"hybas_{r}_lev03_v1c.shp") for r in ("na", "ar")])
     h = h[h.HYBAS_ID.astype(str).isin(P.region.unique())].to_crs("ESRI:102008")

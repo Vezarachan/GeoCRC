@@ -15,7 +15,7 @@ import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl, matplotlib.pyplot as plt, matplotlib.patheffects
 from matplotlib.patches import FancyBboxPatch, Rectangle, PathPatch, Polygon
 from matplotlib.path import Path as MPath
-from regimecrc.figstyle import REGION_COLS
+from paperfigs.figstyle import REGION_COLS
 
 HERE = Path(__file__).resolve().parent
 E1, E4 = HERE.parent / "EXP-001-earthquake-ipe", HERE.parent / "EXP-004-fpa-fod"

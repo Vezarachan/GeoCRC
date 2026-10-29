@@ -23,7 +23,7 @@ from matplotlib.patches import FancyBboxPatch, FancyArrowPatch
 HERE = Path(__file__).resolve().parent
 EXP = HERE.parent; ROOT = EXP.parent
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc.figstyle import (style, Heads, KNOWN, LATER, ZONE, ZONE_TXT, ALPHA_RED, GEO_BLUE, NAT_GREY, HOLD, WIDTH_IN,
+from paperfigs.figstyle import (style, Heads, KNOWN, LATER, ZONE, ZONE_TXT, ALPHA_RED, GEO_BLUE, NAT_GREY, HOLD, WIDTH_IN,
                                 REGION_COLS, OK, BAD)
 
 OUT = HERE / "out"                                       # draft, not a paper figure

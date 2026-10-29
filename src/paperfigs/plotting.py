@@ -186,12 +186,12 @@ def crs_note(ax, text):
     ax.text(0.995, 0.005, text, transform=ax.transAxes, ha="right", va="bottom", fontsize=4.8, color="#767676", zorder=12)
 
 
-# ---- Global CRC (one threshold) vs RegimeCRC comparison figures ----
-GLOBAL, REGIME = ("Global CRC (one threshold)", C["pooled"]), ("RegimeCRC (one threshold per region)", C["regime"])
+# ---- Global CRC (one threshold) vs GeoCRC comparison figures ----
+GLOBAL, REGIME = ("Global CRC (one threshold)", C["pooled"]), ("GeoCRC (one threshold per region)", C["regime"])
 
 
 def compare_layout(fig, top_ratio=1.25):
-    """Two maps side by side (a Global CRC, b RegimeCRC) over a shared loss colour bar, and a bottom row for
+    """Two maps side by side (a Global CRC, b GeoCRC) over a shared loss colour bar, and a bottom row for
     compare_panels. Returns (spec_a, spec_b, colour-bar axes, bottom-row spec)."""
     from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
     gs = GridSpec(2, 1, figure=fig, height_ratios=[top_ratio, 1.0], hspace=0.3)
@@ -216,7 +216,7 @@ def compare_panels(fig, spec, T, series, worst, alpha, cost_label, unit_label, s
     (optional r_note: text shown instead of "<r_def> deferred"; optional p_loss, p_lo, p_hi, p_cost: the regional plug-in
     baseline (R1 C1), drawn as hollow regime-coloured markers).
     series: test units of the region `worst`, columns t, g, r (NaN = no unit), optional p (plug-in), optional bool
-    `deferred` (RegimeCRC deferred that unit; default: r is NaN).
+    `deferred` (GeoCRC deferred that unit; default: r is NaN).
     c: mean loss by region with 95% intervals; d: unit losses over time in `worst`; e: cost by region.
     `sep` draws a gap after the first `sep` rows (e.g. biomes | states); `legend_loc` places the legend of c (None: no
     legend in c)."""
@@ -270,7 +270,7 @@ def compare_panels(fig, spec, T, series, worst, alpha, cost_label, unit_label, s
                 label="Regional plug-in")
     if dfr.any():
         ax.scatter(s.t[dfr], np.zeros(dfr.sum()), marker="x", s=14, color=C["defer"], lw=0.8, zorder=4, clip_on=False,
-                   label="RegimeCRC deferred")
+                   label="GeoCRC deferred")
     ax.axhline(alpha, color=C["alpha"], lw=0.7, ls="--")
     ax.set_ylim(0, max(0.3, float(np.nanmax([s.g.max(), s.r.max()] + ([s.p.max()] if "p" in s else []))) * 1.08))
     if np.issubdtype(np.asarray(s.t).dtype, np.datetime64) or hasattr(s.t.dtype, "tz"):

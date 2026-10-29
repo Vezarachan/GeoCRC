@@ -26,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 EXP = HERE.parent
 ROOT = EXP.parent
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc.figstyle import style, Heads, KNOWN, THR, GEO_BLUE, WIDTH_IN, REGION_COLS
+from paperfigs.figstyle import style, Heads, KNOWN, THR, GEO_BLUE, WIDTH_IN, REGION_COLS
 
 DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
 OUT = HERE / "out"                                       # draft, not a paper figure

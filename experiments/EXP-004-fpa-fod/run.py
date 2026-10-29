@@ -23,7 +23,7 @@ from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc import step_curve, crc_threshold, threshold, summarise, min_units, effective_target, above_alpha_test, paired_test, summarise_weighted, unit_status
+from geocrc import step_curve, crc_threshold, threshold, summarise, min_units, effective_target, above_alpha_test, paired_test, summarise_weighted, unit_status
 
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "fpa_fod"
@@ -84,7 +84,7 @@ def run_georegime(f: pd.DataFrame, parent_col: str, name: str):
     never saw these years) and fall back to the top-level region when they have < 9 earlier units or a place is off
     the learned map. Units = sub-regime x year; audit = GACC of the fires.
     """
-    from regimecrc import nested_georegimes, assign_nested, time_forward_nested, OUTSIDE
+    from geocrc import nested_georegimes, assign_nested, time_forward_nested, OUTSIDE
     tr = f.FIRE_YEAR.between(*TRAIN).to_numpy()
     st = f[tr].assign(resid=f[TARGET][tr].astype(float) - f.p_oof[tr],
                       logit=np.log(f.p_oof[tr].clip(1e-4, 1 - 1e-4) / (1 - f.p_oof[tr].clip(1e-4, 1 - 1e-4))))
@@ -137,7 +137,7 @@ def unit_curves(f: pd.DataFrame, by, with_big=False):
 
 def run_scheme(f, scheme, rule="crc", infeasible="defer", lag=0, curves=None):
     """Score GACC-years; calibrate with earlier post-training units of the scheme's regime (national = one CONUS unit per
-    year, or own GACC). rule 'crc' or 'plugin' (R1 C1); infeasible as in regimecrc.crc_threshold; lag = extra years
+    year, or own GACC). rule 'crc' or 'plugin' (R1 C1); infeasible as in geocrc.crc_threshold; lag = extra years
     before a year's labels can be used (R1 FI7: lag 1 = calibrate on FIRE_YEAR <= y - 2). Decision units per GACC-year:
     fires flagged, large fires caught and small fires flagged."""
     su, SC, small, big = curves if curves is not None else unit_curves(f, ["gacc", "FIRE_YEAR"], with_big=True)

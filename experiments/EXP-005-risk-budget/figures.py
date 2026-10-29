@@ -23,7 +23,7 @@ from matplotlib.gridspec import GridSpec
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc import plotting as M
+from paperfigs import plotting as M
 
 CASES = [("EXP-001-earthquake-ipe", "Earthquake (IPE)", "share of boxes\nunderestimated", "Margin (MMI units)", "regions: West, CEUS"),
          ("EXP-004-fpa-fod", "Wildfire (XGBoost)", "share of large fires\nnot flagged", "Small fires flagged", "regions: 9 GACCs"),

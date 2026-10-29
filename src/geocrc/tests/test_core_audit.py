@@ -1,6 +1,6 @@
 """Small synthetic tests for the R1 additions (plug-in rule, status, weighted summary, paired test).
 
-    python -m pytest src/regimecrc/tests -q
+    python -m pytest src/geocrc/tests -q
 """
 import sys
 from pathlib import Path
@@ -9,7 +9,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import pytest
-from regimecrc import (crc_threshold, plugin_threshold, time_forward, time_forward_nested, min_units, step_curve, has_loss,
+from geocrc import (crc_threshold, plugin_threshold, time_forward, time_forward_nested, min_units, step_curve, has_loss,
                        effective_target, unit_status, summarise, summarise_weighted, holm, paired_test, above_alpha_test)
 
 GRID = np.linspace(0, 1, 101)

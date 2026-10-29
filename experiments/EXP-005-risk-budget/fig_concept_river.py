@@ -10,7 +10,7 @@ import matplotlib as mpl, matplotlib.pyplot as plt
 from matplotlib.patches import Wedge, Polygon
 from shapely.ops import linemerge, unary_union
 from scipy.ndimage import gaussian_filter1d
-from regimecrc.figstyle import style, KNOWN, ZONE_TXT, GEO_BLUE
+from paperfigs.figstyle import style, KNOWN, ZONE_TXT, GEO_BLUE
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]

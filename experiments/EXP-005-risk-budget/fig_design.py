@@ -19,7 +19,7 @@ from matplotlib.path import Path as MPath
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "src"))
-from regimecrc.figstyle import style, head_font, head_dx, BODY_PT, SMALL_PT
+from paperfigs.figstyle import style, head_font, head_dx, BODY_PT, SMALL_PT
 style()                                                          # Aptos text and mathtext, fonts embedded (type 42)
 HDX = head_dx() * 25.4 / 72                                      # letter-to-title gap in mm
 E1, E4 = HERE.parent / "EXP-001-earthquake-ipe", HERE.parent / "EXP-004-fpa-fod"

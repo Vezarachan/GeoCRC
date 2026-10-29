@@ -8,10 +8,10 @@ import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl
 
 HERE = Path(__file__).resolve().parent
-_SRC = next((q / "src" for q in HERE.parents if (q / "src" / "regimecrc").exists()), None)
+_SRC = next((q / "src" for q in HERE.parents if (q / "src" / "geocrc").exists()), None)
 if _SRC is not None and str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
-from regimecrc.figstyle import style as _house_style, head_font, head_dx, HEAD_PT, BODY_PT, SMALL_PT
+from paperfigs.figstyle import style as _house_style, head_font, head_dx, HEAD_PT, BODY_PT, SMALL_PT
 
 
 def paths():
@@ -42,7 +42,7 @@ NDAYS = mpl.colors.LogNorm(1, 60)
 
 
 def style():
-    """House style shared by every case (regimecrc.figstyle.style): Aptos, body 7 pt, ticks and legends 6.5 pt."""
+    """House style shared by every case (paperfigs.figstyle.style): Aptos, body 7 pt, ticks and legends 6.5 pt."""
     _house_style()
 
 

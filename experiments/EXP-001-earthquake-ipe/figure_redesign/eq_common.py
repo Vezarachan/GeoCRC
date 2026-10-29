@@ -8,7 +8,7 @@ from shapely.geometry import box
 HERE = Path(__file__).resolve().parent
 EXP = HERE.parent
 sys.path.insert(0, str(EXP)); sys.path.insert(0, str(EXP.parents[1] / "src"))
-from regimecrc.figstyle import *          # noqa: F401,F403
+from paperfigs.figstyle import *          # noqa: F401,F403
 import run as R
 
 OUT = HERE / "out"; OUT.mkdir(exist_ok=True)
@@ -42,8 +42,8 @@ def decisions():
 
 def above_alpha(alpha=ALPHA, level=0.05):
     """(rule, region) pairs whose mean loss over the scored events is significantly above alpha: one-sided t test,
-    Holm adjustment across regions, per rule (R6 F1; the test of the supplement's rings, regimecrc.above_alpha_test)."""
-    from regimecrc import above_alpha_test
+    Holm adjustment across regions, per rule (R6 F1; the test of the supplement's rings, geocrc.above_alpha_test)."""
+    from geocrc import above_alpha_test
     u = pd.read_csv(EXP / "units.csv")
     out = set()
     for sch, rule in SCHEME.items():

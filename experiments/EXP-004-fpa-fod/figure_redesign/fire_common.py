@@ -1,5 +1,5 @@
 """Shared inputs for the wildfire figures (EXP-004, R2 model without reporting fields, alpha 0.25, scored 2015-2024).
-Style: the shared house style (regimecrc.figstyle.style(); Aptos, HEAD_PT 9 / BODY_PT 7 / SMALL_PT 6.5 at 180 mm)."""
+Style: the shared house style (paperfigs.figstyle.style(); Aptos, HEAD_PT 9 / BODY_PT 7 / SMALL_PT 6.5 at 180 mm)."""
 from __future__ import annotations
 import sys
 from pathlib import Path
@@ -9,8 +9,8 @@ from shapely.geometry import box
 HERE = Path(__file__).resolve().parent
 EXP = HERE.parent
 sys.path.insert(0, str(EXP.parents[1] / "src"))
-from regimecrc.figstyle import *          # noqa: F401,F403  style(), HEAD_PT, BODY_PT, SMALL_PT, colours, helpers
-from regimecrc import above_alpha_test
+from paperfigs.figstyle import *          # noqa: F401,F403  style(), HEAD_PT, BODY_PT, SMALL_PT, colours, helpers
+from geocrc import above_alpha_test
 
 OUT = HERE / "out"; OUT.mkdir(exist_ok=True)
 ALPHA, YEAR0, YEAR1 = 0.25, 2015, 2024
@@ -54,7 +54,7 @@ def per_gacc():
 
 def above_alpha_gaccs(level=0.05):
     """R6 F1: per rule, the GACCs whose mean share of large fires not flagged (over the GACC-years 2015-2024) is
-    significantly above alpha: one-sided t test, Holm adjustment across the nine GACCs (regimecrc.above_alpha_test).
+    significantly above alpha: one-sided t test, Holm adjustment across the nine GACCs (geocrc.above_alpha_test).
     No calibration = XGBoost at the default 0.5 cut-off (realism_units.csv; the same GACC means as c8_default_cutoff.csv,
     which per_gacc() plots)."""
     u = units()

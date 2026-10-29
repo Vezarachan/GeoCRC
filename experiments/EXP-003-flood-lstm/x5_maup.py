@@ -22,7 +22,7 @@ import numpy as np, pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "src"))
 import run as R
-from regimecrc import time_forward, above_alpha_test, has_loss
+from geocrc import time_forward, above_alpha_test, has_loss
 
 ALPHA, MIN_BASINS = 0.3, 10
 

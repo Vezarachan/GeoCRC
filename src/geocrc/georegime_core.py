@@ -5,7 +5,7 @@ Source: 6-GeoRegime/georegime_for_calude/codes/best_program_geoevolve_dynamic_ra
 identical to 6-GeoRegime/simulation_study/algorithms/best_program_geoevolve_dynamic_rag.py). Only the EVOLVE block is kept;
 the synthetic-data demo, metrics and plotting below it in the source were dropped.
 
-Only change (2026-10-07, for RegimeCRC): run_two_stage_kmeans gains `select` and `balance`. select="ssr" keeps the
+Only change (2026-10-07, for GeoCRC): run_two_stage_kmeans gains `select` and `balance`. select="ssr" keeps the
 restart with the smallest total SSR of the regime regressions (the original no-label fitness, 0.3 balance + 0.4
 compactness + 0.2 contiguity + 0.1 * sign(SSR), never looks at the fit); balance=False switches off the region-size
 rebalancing. Defaults (select="fitness", balance=True) reproduce the original algorithm.

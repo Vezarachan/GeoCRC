@@ -20,7 +20,7 @@ from matplotlib.lines import Line2D
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc import plotting as M
+from paperfigs import plotting as M
 
 GACC = {"EACC": "Eastern Area", "GBCC": "Great Basin", "NRCC": "Northern Rockies", "NWCC": "Northwest", "ONCC": "N. California",
         "OSCC": "S. California", "RMCC": "Rocky Mountain", "SACC": "Southern Area", "SWCC": "Southwest"}

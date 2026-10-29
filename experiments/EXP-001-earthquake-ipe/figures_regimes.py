@@ -18,8 +18,8 @@ import cartopy.crs as ccrs
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "src")); sys.path.insert(0, str(HERE))
-from regimecrc import grid_cells, assign_nearest, OUTSIDE
-from regimecrc import plotting as M
+from geocrc import grid_cells, assign_nearest, OUTSIDE
+from paperfigs import plotting as M
 import run as R
 
 FIG = ROOT / "figures"

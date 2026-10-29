@@ -8,8 +8,8 @@ import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import *
 OUT, EXP, SHP, CUR = paths()
 sys.path.insert(0, os.path.join(EXP, "..", "..", "src"))
-from regimecrc import above_alpha_test
-from regimecrc.figstyle import head_font, head_dx, BODY_PT, SMALL_PT
+from geocrc import above_alpha_test
+from paperfigs.figstyle import head_font, head_dx, BODY_PT, SMALL_PT
 from matplotlib.transforms import offset_copy
 style()
 u, sw, h = load(EXP, SHP)

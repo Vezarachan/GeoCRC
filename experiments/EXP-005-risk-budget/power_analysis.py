@@ -1,6 +1,6 @@
 """Power of the regional audit (R2-S4): the smallest excess over alpha that the paper's test detects with 80% power.
 
-Test (as regimecrc.above_alpha_test, used for every 'significantly above alpha' statement): per region, a one-sided
+Test (as geocrc.above_alpha_test, used for every 'significantly above alpha' statement): per region, a one-sided
 one-sample t test of the scored units' losses against alpha, Holm-adjusted across the K regions of a case. When a single
 region exceeds alpha, Holm compares its p value with 0.05 / K, so the minimum detectable excess (MDE) is computed at that
 level (main) and, for reference, at 0.05 (no adjustment).
@@ -27,7 +27,7 @@ from scipy import stats, optimize
 HERE = Path(__file__).resolve().parent
 EXP = HERE.parent
 sys.path.insert(0, str(EXP.parent / "src"))
-from regimecrc.audit import holm
+from geocrc.audit import holm
 
 POWER, LEVEL, NSIM = 0.8, 0.05, 2000
 

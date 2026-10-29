@@ -48,7 +48,7 @@ import numpy as np, pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from regimecrc import (time_forward, time_forward_nested, summarise, min_units, nested_georegimes, assign_nested, OUTSIDE,
+from geocrc import (time_forward, time_forward_nested, summarise, min_units, nested_georegimes, assign_nested, OUTSIDE,
                        effective_target, above_alpha_test, paired_test, has_loss)
 
 HERE = Path(__file__).resolve().parent

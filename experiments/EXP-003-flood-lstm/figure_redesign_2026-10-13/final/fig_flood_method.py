@@ -12,7 +12,7 @@ from PIL import Image
 from common import *
 OUT, EXP, SHP, CUR = paths()
 sys.path.insert(0, os.path.join(EXP, "..", "..", "src"))
-from regimecrc.figstyle import price_panel, head_font, head_dx, HEAD_PT, BODY_PT, SMALL_PT
+from paperfigs.figstyle import price_panel, head_font, head_dx, HEAD_PT, BODY_PT, SMALL_PT
 HS = HEAD_PT                             # printed at full width (180 mm), so sizes are literal (house standard 2026-10-28)
 style()
 u, sw, h = load(EXP, SHP)

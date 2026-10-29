@@ -26,7 +26,7 @@ from common import paths, load, basemap, NAMES, ALPHA
 OUT, EXP, SHP, _ = paths()
 sys.path.insert(0, EXP); sys.path.insert(0, str(Path(EXP).parents[1] / "src"))
 import run as R
-from regimecrc.figstyle import style, Heads, KNOWN, ZONE, ZONE_TXT, OK, BAD, NONE_GREY, NAT_GREY, GEO_BLUE, WIDTH_IN
+from paperfigs.figstyle import style, Heads, KNOWN, ZONE, ZONE_TXT, OK, BAD, NONE_GREY, NAT_GREY, GEO_BLUE, WIDTH_IN
 
 # (gauge, short title, place) chosen to show the range of outcomes: all rules warn / calibration needed / only GeoCRC /
 # the forecast itself misses (no rule can warn)

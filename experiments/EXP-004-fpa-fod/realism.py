@@ -23,7 +23,7 @@ import numpy as np, pandas as pd
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parents[1] / "src"))
 import run as R
-from regimecrc import above_alpha_test, between_region_test, min_units
+from geocrc import above_alpha_test, between_region_test, min_units
 
 ALPHA = 0.25
 QS = (80, 90, 95, 97)

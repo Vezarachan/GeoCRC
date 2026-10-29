@@ -10,7 +10,7 @@ import matplotlib.patheffects as pe
 from common import *
 OUT, EXP, SHP, CUR = paths()
 sys.path.insert(0, os.path.join(EXP, "..", "..", "src"))
-from regimecrc.figstyle import head_font, head_dx, BODY_PT, SMALL_PT
+from paperfigs.figstyle import head_font, head_dx, BODY_PT, SMALL_PT
 from matplotlib.transforms import offset_copy
 style()
 u = pd.read_csv(f"{EXP}/units.csv"); u["region"] = u.region.astype(str)

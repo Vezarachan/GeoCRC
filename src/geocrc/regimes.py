@@ -1,4 +1,4 @@
-"""Spatial regimes for RegimeCRC.
+"""Spatial regimes for GeoCRC.
 
 A regime is a part of the territory within which past units are pooled for calibration. Two kinds:
 
@@ -64,7 +64,7 @@ def georegime_partition(cells: pd.DataFrame, x_cols, y_col: str, unit_col: str, 
 
     cells: one row per observation (e.g. DYFI box) with columns cx, cy, x_cols, y_col and the unit id (e.g. event).
     Cells with fewer than `min_rows_cell` rows are left out (their error relation is not estimable); cell attributes
-    are averaged; Y ~ [1, X] is the regime model (for RegimeCRC: the predictor's error on its drivers).
+    are averaged; Y ~ [1, X] is the regime model (for GeoCRC: the predictor's error on its drivers).
     GeoRegime keeps, among its restarts, the partition with the smallest total SSR (select="ssr") and does not
     rebalance region sizes (balance=False): hazard error regimes are naturally unequal in size.
     Graph: Gabriel graph of cell centroids (a connected subgraph of the Delaunay triangulation without its long hull

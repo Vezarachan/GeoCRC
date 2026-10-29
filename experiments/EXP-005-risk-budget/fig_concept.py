@@ -14,7 +14,7 @@ import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl, matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle, Circle, Polygon, PathPatch, FancyBboxPatch, Ellipse, ConnectionPatch, FancyArrowPatch
 from matplotlib.path import Path as MPath
-from regimecrc.figstyle import (style, KNOWN, LATER, TICK, ZONE_TXT, DECIDE, HOLD, OK, BAD, ALPHA_RED, GEO_BLUE, NAT_GREY,
+from paperfigs.figstyle import (style, KNOWN, LATER, TICK, ZONE_TXT, DECIDE, HOLD, OK, BAD, ALPHA_RED, GEO_BLUE, NAT_GREY,
                                 REGION_COLS, FORECAST)
 
 HERE = Path(__file__).resolve().parent
