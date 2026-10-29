@@ -49,8 +49,11 @@ import numpy as np, pandas as pd
 from geocrc import crc_threshold, time_forward, has_loss, above_alpha_test
 
 floods = pd.read_csv("examples/flood_floods.csv")   # region, water_year, r
-mults = np.r_[np.geomspace(5, 0.1, 100), 0.0]       # candidate multipliers, least cautious first; 0 = alert every day
-grid = np.arange(len(mults))                         # GeoCRC works on positions in this list
+# Candidate multipliers m, from the least to the most cautious: 100 values from 5 down to 0.1, evenly spaced on a
+# log scale (each about 4% below the previous), then 0, which alerts every day and so misses no flood.
+# GeoCRC picks the first, least cautious one whose calibration risk stays within alpha.
+mults = np.r_[np.geomspace(5, 0.1, 100), 0.0]
+grid = np.arange(len(mults))                         # GeoCRC works on positions in this list: larger = more cautious
 ALPHA = 0.3
 
 def loss_curve(r):
