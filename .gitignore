@@ -12,6 +12,7 @@
 !/docs/
 /docs/*
 !/docs/index.html
+!/docs/supplement.html
 !/docs/.nojekyll
 
 /experiments/**

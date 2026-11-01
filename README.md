@@ -142,7 +142,7 @@ Main functions:
 src/geocrc/                       the method: CRC within regions, time-forward calibration, regional tests, learned regions; unit tests
 src/paperfigs/                    figure style and plotting helpers of the paper (not part of the method)
 examples/                         the quickstart on the paper's flood data (flood_quickstart.py, flood_floods.csv)
-docs/                             the online supplement (index.html, served by GitHub Pages)
+docs/                             the web site, served by GitHub Pages: project page (index.html) and online supplement (supplement.html)
 experiments/
   EXP-003-flood-lstm/             flood alerts: data, LSTM training, GeoCRC runs, sensitivity, figures
     figure_redesign_2026-10-13/final/   flood figures (method, results, supplement)
@@ -245,7 +245,7 @@ After Stage 2 of all three cases (commands run from the folder of the script):
 | Fig. 5, 8 (`fig_wildfire-method`, `fig_wildfire-results`); static tolerance figure `figS_wildfire-tolerance` | `python EXP-004/figure_redesign/fig_fire_{method,results,supp}.py` (writes `out/`) |
 | Fig. 6, 9 (`fig_earthquake-method`, `fig_earthquake-results`); static tolerance figure `figS_earthquake-tolerance` | `python EXP-001/figure_redesign/fig_eq_{method,results,supp}.py` (writes `out/`) |
 | Supplementary Fig. S1 (`figS_regions`) | `python EXP-005/fig_regions.py` |
-| Online supplement (`docs/index.html`, served by GitHub Pages; a copy in `manuscript/online/`): the method walk-through and Sections O1-O9 | `python EXP-005/build_online_supplement.py` (reads the outputs listed below and the data root; walk-through data from `online_method_steps.py`) |
+| Web site (`docs/`, served by GitHub Pages; a copy in `manuscript/online/`): the project page `index.html` (animation of the method, summary, maps of the regional results) and the online supplement `supplement.html` (Sections O1-O9) | `python EXP-005/build_online_supplement.py` (reads the outputs listed below and the data root; walk-through data from `online_method_steps.py`) |
 | O2 regional results, O4 tolerance sweep | `python EXP-005/supp_tables.py` |
 | O3 power of the regional test; regions above α by chance | `python EXP-005/power_analysis.py`; `python EXP-005/x9_chance_count.py` |
 | O4 cost at equal worst-region risk | `python EXP-005/figures.py` (risk-budget table and frontier), then `python EXP-005/supp_tables_r6.py` |

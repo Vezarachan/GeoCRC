@@ -1,5 +1,6 @@
-"""Online supplement of the GeoCRC manuscript: one self-contained HTML page with the detailed data descriptions and every
-further result (Sections O1 to O9), as interactive Vega-Lite figures and sortable tables with CSV download.
+"""Project page and online supplement of the GeoCRC manuscript: a short home page (the animation of standard CRC and GeoCRC,
+a summary and maps of the regional results) and a supplement page (Sections O1 to O9) with the
+detailed data descriptions and every further result, as interactive Vega-Lite figures and sortable tables with CSV download.
 
 The figures of the v1 supplement are rebuilt panel by panel from the same outputs, with the panels, headings, axes,
 scales, marks, line styles, colours and legends of their scripts (fig_regions.py; EXP-003 .../final/fig_flood_supp.py;
@@ -10,8 +11,9 @@ table in v1 also gets a chart in the same house style. Nothing is recomputed bey
 The text is ported from the v1 supplement (manuscript/versions/v01-IJGIS-draft-2026-10-29/01_supplementary_v1.tex).
 
     REGIMECRC_DATA=<data root> python build_online_supplement.py
-Output: manuscript/online/index.html and the same page as docs/index.html for GitHub Pages. The page loads Vega 5.30.0, Vega-Lite 5.21.0 and vega-embed 6.26.0 from jsDelivr;
-everything else, data included, is inline.
+Output: index.html and supplement.html in manuscript/online/ and, the same site for GitHub Pages, in docs/.
+The supplement page loads Vega 5.30.0, Vega-Lite 5.21.0 and vega-embed 6.26.0 from jsDelivr; everything else, including the
+data each page shows, is inline.
 """
 from __future__ import annotations
 import datetime as dt
@@ -33,12 +35,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 EXP1, EXP3, EXP4 = (ROOT / "experiments" / n for n in ("EXP-001-earthquake-ipe", "EXP-003-flood-lstm", "EXP-004-fpa-fod"))
 DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset")))
-OUT = ROOT / "manuscript" / "online" / "index.html"
-PAGES = ROOT / "docs" / "index.html"                                         # the same page, served by GitHub Pages
+OUT_DIRS = (ROOT / "manuscript" / "online", ROOT / "docs")                     # the same site twice; GitHub Pages serves docs/
 BIB = ROOT / "manuscript" / "02_references.bib"
 sys.path[:0] = [str(HERE), str(ROOT / "src")]
 from supp_tables import FLOOD, FIRE                                          # noqa: E402  region names as in the tables
-from online_method_steps import method_steps, stage                          # noqa: E402  data of the walk-through
+from online_method_steps import method_steps, stage                          # noqa: E402  data of the animation
 from paperfigs.figstyle import (NAT_GREY, PLUG, GEO_BLUE, ALPHA_RED, BAD, REGION_COLS, LATER, HOLD)   # noqa: E402
 
 CDN = "https://cdn.jsdelivr.net/npm/"
@@ -109,10 +110,12 @@ def to_ll(x, y, crs):
     return round(p.x, 3), round(p.y, 3)
 
 
-def features(gdf, proj, tol, min_km2, props, fid=None):
-    """Simplify in a metric CRS, drop small islands, return GeoJSON features in lon/lat (~100 m) with clockwise exterior
-    rings, the d3 / Vega convention for spherical polygons."""
+def features(gdf, proj, tol, min_km2, props, fid=None, holes=True):
+    """Simplify in a metric CRS, drop small islands (and, with holes=False, the holes), return GeoJSON features in lon/lat
+    (~100 m) with clockwise exterior rings, the d3 / Vega convention for spherical polygons."""
     g = gdf.to_crs(proj).copy()
+    if not holes:
+        g["geometry"] = [unary_union([Polygon(p.exterior) for p in (gm.geoms if isinstance(gm, MultiPolygon) else [gm])]) for gm in g.geometry]
     g["geometry"] = g.geometry.simplify(tol, preserve_topology=True).buffer(0)
     keep = []
     for gm in g.geometry:
@@ -178,6 +181,8 @@ def regions_map():
     land["k"] = "land"
     d["geo_flood"] = features(study, NA_ALBERS, 5000, 300, ["no", "name", "HYBAS_ID", "area", "gauges", "fill"], "HYBAS_ID")
     d["geo_flood_land"] = features(land, NA_ALBERS, 12000, 1500, ["k"])
+    d["hgeo_flood"] = features(study, NA_ALBERS, 15000, 2000, ["name"], "HYBAS_ID", holes=False)   # coarser, for the small home-page map
+    d["hgeo_flood_land"] = features(land, NA_ALBERS, 30000, 30000, ["k"], holes=False)
     d["lab_flood"] = [dict(no=int(n), name=nm, lon=a, lat=b) for n, nm, (a, b) in
                       zip(study.no, study.name, (to_ll(p.x, p.y, NA_ALBERS) for p in study.rp))]
     d["sb_flood"] = [scalebar((x0 - pad, y0 - pad, x1 + pad, y1 + pad), 0.06, 0.04, 1000, NA_ALBERS)]
@@ -1245,9 +1250,9 @@ def alpha_control(group, values, default):
     return f'<div class="seg" data-alpha="{group}" role="group" aria-label="tolerance α"><span class="seglab">tolerance α</span>{b}</div>'
 
 
-# --------------------------------------------------------------------------- walk-through of the method (flood case)
+# ------------------------------------------------------------------------- animation of the method (flood case, home page)
 def method_data(M, flood_key):
-    """Datasets of the walk-through (online_method_steps.method_steps). Loss curves travel as arrays over the lambda grid
+    """Datasets of the animation (online_method_steps.method_steps). Loss curves travel as arrays over the lambda grid
     (lambda = 0, alert every day, is left out of the log axis) and are flattened in the page."""
     grid = M["grid"][1:]
     nat_lam = M["national"]["lam"]
@@ -1265,46 +1270,13 @@ def method_data(M, flood_key):
     d["stage"].update(alpha=M["alpha"], lam_std=M["national"]["lam"], year=M["year"], fail_std=M["summary"]["fail_std"],
                       loss_std=M["summary"]["loss_std"], loss_geo=M["summary"]["loss_geo"],
                       days_std=M["summary"]["days_std"], days_geo=M["summary"]["days_geo"])
-    d["m_regl"] = [dict(series=g["series"], rule=rule, loss=g[f"loss_{k}"], days=g[f"days_{k}"], fail=g[f"fail_{k}"])
-                   for g in d["m_reg"] for rule, k in (("Standard CRC", "std"), ("GeoCRC", "geo"))]
     return d
 
 
-def method_figs(M):
-    """Specs of the closing comparison (Figure M2); the steps themselves are the animation (STAGE_JS), not Vega."""
-    a = M["alpha"]
-    by_std = [g["name"] for g in sorted(M["regions"].values(), key=lambda g: -g["loss_std"])]
-    ylo = {"field": "series", "type": "nominal", "title": None, "sort": by_std, "axis": {"labelLimit": 170, "grid": False}}
-    rules = {"field": "rule", "type": "nominal", "legend": None}
-    mk = lambda fld, title, fmt, extra=(): unit(390, [
-        *extra,
-        {"data": {"name": "m_reg"}, "mark": {"type": "rule", "color": "#BDBDBD", "strokeWidth": 1.2},
-         "encoding": {"y": ylo, "x": {"field": f"{fld}_std", "type": "quantitative"}, "x2": {"field": f"{fld}_geo"}, "opacity": DIM}},
-        {"data": {"name": "m_regl"}, "mark": {"type": "point", "filled": True, "size": 50, "strokeWidth": 1.2},
-         "encoding": {"y": ylo, "x": {"field": fld, "type": "quantitative", "title": title, "axis": {"grid": False}},
-                      "shape": {**rules, "scale": {"domain": ["Standard CRC", "GeoCRC"], "range": ["square", "circle"]}},
-                      "color": {**rules, "scale": {"domain": ["Standard CRC", "GeoCRC"], "range": [NAT_GREY, GEO_BLUE]}}, "opacity": DIM,
-                      "tooltip": [{"field": "series", "title": "region"}, {"field": "rule"}, {"field": fld, "format": fmt, "title": title}]}},
-        *([{"data": {"name": "m_regl"}, "transform": [{"filter": "datum.fail"}],
-            "mark": {"type": "point", "shape": "circle", "filled": False, "size": 170, "stroke": BAD, "strokeWidth": 1.3},
-            "encoding": {"y": ylo, "x": {"field": fld, "type": "quantitative"}, "opacity": DIM,
-                         "tooltip": [{"field": "series", "title": "region"}, {"value": "significantly above α (Holm)"}]}}] if fld == "loss" else [])],
-        params=SERIES_PARAMS)
-    a_rule_x = {"data": {"values": [{"x": a}]}, "mark": {"type": "rule", "color": ALPHA_RED, "strokeDash": [4, 3], "strokeWidth": 1.1},
-                "encoding": {"x": {"field": "x", "type": "quantitative"}}}
-    s4b = mk("loss", "share of floods not warned, 2007–2018", ".3f", [a_rule_x])
-    s4c = mk("days", "alert days per basin-year", ".1f")
-    return {"m2a": s4b, "m2b": s4c}
-
-
-def method_text(M):
-    a, s = M["alpha"], M["summary"]
-    lam_std = M["national"]["lam"]
-    rg = next(g for g in M["regions"].values() if g["name"] == "Rio Grande")
-    mk = next(g for g in M["regions"].values() if g["name"] == "Mackenzie")
-    above = sorted(g["loss_geo"] for g in M["regions"].values() if g["loss_geo"] > a)
-    n_reg = len(M["regions"])
-    leg2 = ('<div class="legend stagekey">'
+def stage_figure(M, caption):
+    """The animation of standard CRC and GeoCRC (STAGE_JS) with its controls and key, on the home page."""
+    a, lam_std = M["alpha"], M["national"]["lam"]
+    key = ('<div class="legend stagekey">'
             '<span class="lg static"><span class="cbar" aria-hidden="true"></span><span>share of the basin\'s floods not warned, 2007–2018: '
             f'0 · α = {a:g} · 1</span></span>'
             + "".join(f'<span class="lg static">{sw}<span>{t}</span></span>' for sw, t in (
@@ -1318,53 +1290,208 @@ def method_text(M):
                 (swatch("line", ALPHA_RED, dash="4 3", w=1.1), f"α = {a:g}"),
                 (swatch("marker", "#B3261E", "#F6D5D2", marker="box"), "own history rejects the standard λ"),
                 (swatch("marker", GEO_BLUE, "#DCE6F2", marker="box"), "calibrated"))) + "</div>")
-    leg3 = legend("m2", [(None, swatch("marker", NAT_GREY, NAT_GREY, marker="square"), "Standard CRC"),
-                         (None, swatch("marker", GEO_BLUE, GEO_BLUE, marker="circle"), "GeoCRC"),
-                         (None, swatch("marker", BAD, marker="ring"), "significantly above α (Holm)"),
-                         (None, swatch("line", ALPHA_RED, dash="4 3", w=1.1), f"α = {a:g}")], toggle=False)
-    f2 = (f'<figure class="fig stagefig" id="stagefig">'
-          '<div class="stagebar"><button type="button" class="sbtn play" aria-label="Play">Play</button>'
-          '<button type="button" class="sbtn restart">Restart</button>'
-          '<input type="range" class="scrub" min="0" max="1000" step="1" value="0" aria-label="Position in the animation">'
-          '<span class="steplab">Step 2</span></div>'
-          '<p class="stagecap" aria-live="polite"></p>'
-          '<div class="stagewrap"><svg class="stage" role="img" aria-label="Animation: the flood gauges leave the standard-CRC map for their regions, '
-          'each region sets its own alert multiplier from its past years, and the gauges return to the map with their GeoCRC shares of floods not warned."></svg></div>'
-          + leg2 +
-          f'<figcaption><span class="lab">Figure M1.</span> From one λ for all regions to one λ per region, flood case, α = {a:g}. Map: the 1,207 study gauges, '
-          "coloured by the share of their floods not warned in 2007–2018 with each year's setting. They show standard CRC first and GeoCRC once their "
-          "region is calibrated; white, no flood in these years; red, regions significantly above α (one-sided t test, Holm-adjusted), labelled with their shares of floods not warned. "
-          f"Large panel: the pooled calibration of standard CRC for water year {M['year']}. Small panels: the calibration of each region from the "
-          "loss curves of its own past years with floods. Play the "
-          "animation or drag the slider; hover a panel to find its region on the map.</figcaption></figure>")
-    f3 = figure("Figure M2", "Each region is held near the tolerance at its own cost. <b>(a)</b> Share of floods not warned in each region, 2007–2018, "
-                "under standard CRC and GeoCRC, regions sorted by their share under standard CRC. <b>(b)</b> Days on alert per basin-year. Hover a region "
-                "to highlight it in both panels.",
-                panel("a", "Share of floods not warned", "m2a", "mreg") + panel("b", "The cost", "m2b", "mreg"), cls="row2"
-                ).replace("<figcaption>", leg3 + "<figcaption>", 1)
-    words = ["No", "One", "Two", "Three", "Four", "Five"]
+    return ('<figure class="fig stagefig" id="stagefig">'
+            '<div class="stagebar"><button type="button" class="sbtn play" aria-label="Play">Play</button>'
+            '<button type="button" class="sbtn restart">Restart</button>'
+            '<input type="range" class="scrub" min="0" max="1000" step="1" value="0" aria-label="Position in the animation">'
+            '<span class="steplab">Step 2</span></div>'
+            '<p class="stagecap" aria-live="polite"></p>'
+            '<div class="stagewrap"><svg class="stage" role="img" aria-label="Animation: the flood gauges leave the standard-CRC map for their regions, '
+            'each region sets its own alert multiplier from its past years, and the gauges return to the map with their GeoCRC shares of floods not warned."></svg></div>'
+            f'{key}<figcaption>{caption}</figcaption></figure>')
+
+
+# ------------------------------------------------------------------------------------------------------------- site
+TITLE = "GeoCRC: Regionally Risk-controlled Spatial Decision Making for Disaster Management"
+CODE_URL = "https://anonymous.4open.science/r/GeoCRC-2866/"
+# the sections of the supplement page: (section id, number, title, nav label, main result). The results are those of
+# Supplementary Table S2 of the PDF supplement; the main text cites the sections by number.
+SITE = [
+    ("O1", "O1", "Data, models and decisions", "Data",
+     "Data sources, models, decision grids, losses, costs and periods of each case; the 17 flood regions."),
+    ("O2", "O2", "Regional failures at the main-text tolerances", "Failures",
+     "Standard CRC fails significantly in three flood regions, two wildfire areas and the CEUS. GeoCRC and the regional plug-in fail in none."),
+    ("O3", "O3", "Power of the regional test and chance exceedances", "Power",
+     "The test detects only clear excesses. GeoCRC's few regions above α by point estimate are well within chance."),
+    ("O4", "O4", "Tolerance sweep and cost at equal protection", "Tolerance",
+     "Standard CRC fails at most tolerances; GeoCRC fails at none. At equal protection of the worst region, GeoCRC costs less."),
+    ("O5", "O5", "Agency-style rules and model recalibration", "Agency rules",
+     "A fire-danger rule, a recalibrated classifier and other flood alert scales leave regions failing under standard CRC, but none under GeoCRC."),
+    ("O6", "O6", "Robustness to data and modelling choices", "Robustness",
+     "Standard CRC still fails, and GeoCRC still holds, under other basin attributes, flood definitions, wildfire features and calibration periods."),
+    ("O7", "O7", "Learned regions, scale and variation within regions", "Regions and scale",
+     "Learned regions do not improve on the expert partitions. Coarse audits hide the failures of standard CRC."),
+    ("O8", "O8", "Short history: higher cost, same risk", "Short history",
+     "A short history raises the cost, not the risk: with three past years, every flood region stays within the tolerance."),
+    ("O9", "O9", "No trend in losses over time", "Trend",
+     "GeoCRC's losses show no trend over the scored years in any case."),
+]
+STAGE_DS = ["m_grid", "m_nat", "m_natr", "m_reg", "m_regcur", "m_regr", "stage"]   # datasets of the animation (STAGE_JS)
+HOWTO = ('<details class="howto"><summary>How to read this page</summary>'
+         "<p>Hover any mark for its exact values. In figures with a legend, click an entry to hide or show that series, and hover it to highlight "
+         "the series in every panel. Every table can be sorted by a click on its header and downloaded as CSV.</p>"
+         "<p>A region <i>fails</i> when its mean loss is significantly above the tolerance α: one-sided t test against α, Holm-adjusted across the "
+         "regions of a case, at the 5% level. Colours keep one meaning throughout: grey squares, standard CRC; light-blue open triangles, the regional "
+         "plug-in; dark-blue circles, GeoCRC; red, above α; blue, below it.</p></details>")
+ICON = {"code": '<path d="M5.5 4 1.5 8l4 4M10.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+        "play": '<path d="M4 2.5v11l9-5.5z" fill="currentColor"/>',
+        "bars": '<path d="M2 14h12M4 12V7M8 12V3M12 12V9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+        "pages": '<path d="M4.5 1.5h5l3 3v10h-8zM9.5 1.5v3h3M2.5 4v11.5h8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>'}
+
+
+def icon(k):
+    return f'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">{ICON[k]}</svg>'
+
+
+# the maps of the home page: regions, land behind them, projection, height, the region word, the loss, the cost
+RES = {"flood": dict(geo="hgeo_flood", land="hgeo_flood_land", proj=PROJ_NA, h=290, word="regions", where="HydroBASINS regions",
+                     miss="share of floods not warned", cost=("", "{:.1f}", " alert days per basin-year"), lab="lab_flood"),
+       "wildfire": dict(geo="geo_wildfire", land=None, proj=PROJ_US, h=250, word="areas", where="Geographic Area Coordination Centers",
+                        miss="share of large fires not flagged", cost=("", "{:.0%}", " of small fires flagged"), lab="lab_wildfire"),
+       "earthquake": dict(geo="geo_nshm", land=None, proj=PROJ_US, h=250, word="regions", where="NSHM ground-motion regions",
+                          miss="share of felt-report places underestimated", cost=("a margin of ", "{:.2f}", " MMI units"), lab="lab_quake")}
+
+
+def home_results(rows, summ, D):
+    """Regional results of the home page at the main-text tolerance (Table O2.1, costs of Table O4.1): each region's mean loss
+    and failure under standard CRC (ls, fs) and GeoCRC (lg, fg), joined to the region features of Figure O1.1 by name,
+    plus the label points of the failing regions (rlab_<case>)."""
+    H = {}
+    for case, c in CASES.items():
+        d = rows[(rows.case == case) & np.isclose(rows.alpha, c["alpha"])]
+        std, geo = (d[d.rule == k].set_index("name") for k in ("Standard CRC", "GeoCRC"))
+        cost = summ[(summ.case == case) & np.isclose(summ.alpha, c["alpha"])].set_index("rule").cost
+        val = {nm: dict(ls=r(std.loss[nm], 4), lg=r(geo.loss[nm], 4), fs=bool(std.fail[nm]), fg=bool(geo.fail[nm])) for nm in std.index}
+        feats = D[RES[case]["geo"]]
+        assert sorted(f["properties"]["name"] for f in feats) == sorted(val), case
+        for f in feats:
+            f["properties"].update(val[f["properties"]["name"]])
+        # label points (lon, lat) and, for a moved label, the anchor of its leader (alon, alat)
+        if case == "earthquake":                                             # region names lead the two big labels ("West|79 events")
+            pts = [(x["text"].split("|")[0], x["lon"], x["lat"], None, None) for x in D["lab_quake"] if x["bold"]]
+        elif case == "wildfire":                                             # labels sit offshore for the California areas
+            pts = [(x["name"], x["tlon"], x["tlat"], *((x["lon"], x["lat"]) if x["leader"] else (None, None))) for x in D["lab_wildfire"]]
+        else:                                                                # neighbours in the south: labels moved west and onto the Gulf
+            move = {"Rio Grande": (-850e3, -300e3), "Texas Gulf": (700e3, -420e3)}
+            pts = []
+            for x in D["lab_flood"]:
+                q = gpd.GeoSeries(gpd.points_from_xy([x["lon"]], [x["lat"]]), crs=4326).to_crs(NA_ALBERS).iloc[0]
+                dx, dy = move.get(x["name"], (0, 0))
+                pts.append((x["name"], *to_ll(q.x + dx, q.y + dy, NA_ALBERS), *((x["lon"], x["lat"]) if x["name"] in move else (None, None))))
+        D[f"rlab_{case}"] = [dict(name=nm, lon=a, lat=b, alon=c, alat=e, **val[nm]) for nm, a, b, c, e in pts]
+        H[case] = dict(n=len(std), fail_std=int(std.fail.sum()), fail_geo=int(geo.fail.sum()), worst_loss=float(std.loss.max()),
+                       cost_std=float(cost["Standard CRC"]), cost_geo=float(cost["GeoCRC"]))
+    assert [round(100 * H[k]["worst_loss"]) for k in CASES] == [69, 36, 32]   # the worst regions quoted in the abstract
+    return H
+
+
+def result_map(case):
+    """One case: regions coloured by their mean loss under the rule of the switch (signal `rule`: std or geo), on a diverging
+    scale centred at alpha and saturated at 2 alpha; red outline and label, significantly above alpha."""
+    a, R = CASES[case]["alpha"], RES[case]
+    pick = [{"calculate": "rule == 'geo' ? datum.properties.lg : datum.properties.ls", "as": "loss"},
+            {"calculate": "rule == 'geo' ? datum.properties.fg : datum.properties.fs", "as": "fail"}]
+    verdict = {"calculate": f"datum.fail ? 'significantly above α' : datum.loss > {a} ? 'above α, not significant' : 'within α'", "as": "verdict"}
+    tip = [{"field": "properties.name", "title": R["word"][:-1]}, {"field": "loss", "format": ".2f", "title": R["miss"]}, {"field": "verdict", "title": f"α = {a:g}"}]
+    lab = [{"calculate": "rule == 'geo' ? datum.lg : datum.ls", "as": "loss"}, {"calculate": "rule == 'geo' ? datum.fg : datum.fs", "as": "fail"},
+           {"filter": "datum.fail"}, {"calculate": "datum.name + '|' + format(datum.loss, '.2f')", "as": "t"}]
+    txt = {"longitude": {"field": "lon", "type": "quantitative"}, "latitude": {"field": "lat", "type": "quantitative"}, "text": {"field": "t"}}
+    tm = {"type": "text", "fontSize": 11.5, "fontWeight": "bold", "lineBreak": "|", "lineHeight": 13}
+    return unit(R["h"], [
+        *([{"data": {"name": R["land"]}, "mark": {"type": "geoshape", "fill": "#F2F2F2", "stroke": "#ffffff", "strokeWidth": 0.5}}] if R["land"] else []),
+        {"data": {"name": R["geo"]}, "transform": pick + [verdict], "mark": {"type": "geoshape", "stroke": "#ffffff", "strokeWidth": 0.8},
+         "encoding": {"fill": {"field": "loss", "type": "quantitative", "legend": None,
+                               "scale": {"domain": [0, a, 2 * a], "range": DIV, "clamp": True}}, "tooltip": tip}},
+        {"data": {"name": R["geo"]}, "transform": pick + [{"filter": "datum.fail"}],
+         "mark": {"type": "geoshape", "filled": False, "stroke": BAD, "strokeWidth": 2.2}},
+        {"data": {"name": f"rlab_{case}"}, "transform": lab + [{"filter": "datum.alon != null"}], "mark": {"type": "rule", "color": BAD, "strokeWidth": 0.9},
+         "encoding": {"longitude": {"field": "alon", "type": "quantitative"}, "latitude": {"field": "alat", "type": "quantitative"},
+                      "longitude2": {"field": "lon"}, "latitude2": {"field": "lat"}}},
+        {"data": {"name": f"rlab_{case}"}, "transform": lab, "mark": {**tm, "stroke": "#ffffff", "strokeWidth": 3, "strokeJoin": "round"}, "encoding": txt},
+        {"data": {"name": f"rlab_{case}"}, "transform": lab, "mark": {**tm, "color": BAD}, "encoding": txt}],
+        projection=R["proj"], params=[{"name": "rule", "value": "std"}])
+
+
+def home_text(M, H, n_g):
+    a, n_reg = M["alpha"], len(M["regions"])
+    cap = (f"Flood alerts at the tolerance α = {a:g}. Standard CRC sets one alert multiplier λ for all {n_reg} regions from their pooled past years. "
+           f"GeoCRC sets one λ per region from that region's own past years. Dots, the {n_g:,} gauges, coloured by the share of their floods not "
+           "warned in 2007–2018; red, regions significantly above α. Play the animation or drag the slider.")
+    rv = lambda std, geo, bad_std=False, bad_geo=False: (f'<b class="rv{" bad" if bad_std else ""}" data-g="res" data-std="{std}" data-geo="{geo}" '
+                                                         f'data-std-bad="{int(bad_std)}" data-geo-bad="{int(bad_geo)}">{std}</b>')
+    cards = []
+    for case, c in CASES.items():
+        h, R, al = H[case], RES[case], c["alpha"]
+        pre, fm, post = R["cost"]
+        key = (f'<div class="ckey"><span class="ckl">{R["miss"]}</span><span class="cgr" aria-hidden="true"></span>'
+               f'<span class="ckt"><span>0</span><span>α = {al:g}</span><span>≥ {2 * al:g}</span></span></div>')
+        cards.append(f'<article class="mapcard"><h3>{c["title"]}</h3><p class="meta">{h["n"]} {R["where"]} · α = {al:g}</p>'
+                     f'<p class="count">{rv(h["fail_std"], h["fail_geo"], h["fail_std"] > 0, h["fail_geo"] > 0)} of {h["n"]} {R["word"]} '
+                     f'significantly above α</p>'
+                     f'<div class="chart resmap" id="r_{case}" data-group="res" role="img" aria-label="{c["title"]}: regional results"></div>{key}'
+                     f'<p class="cost">Cost: {pre}{rv(fm.format(h["cost_std"]), fm.format(h["cost_geo"]))}{post}</p></article>')
+    links = "".join(f'<a class="pill" href="{u}">{icon(i)}<span>{t}</span></a>' for u, i, t in (
+        (CODE_URL, "code", "Code"), ("#method", "play", "Method"), ("#results", "bars", "Results"), ("supplement.html", "pages", "Supplement")))
+    scards = "".join(f'<a class="scard" href="supplement.html#{sid}"><span class="sbadge">{n or "M"}</span><span class="stitle">{t}</span>'
+                     f'<span class="sres">{res}</span></a>' for sid, n, t, _, res in SITE)
     return f"""
-<section id="method"><h2>How GeoCRC sets a regional alert</h2>
-<p>This section shows one decision of the flood case step by step, with the data of the main text. The decision is the alert multiplier λ for water year
-{M['year']} at the tolerance α = {a:g}. Section 2 of the main text defines the method. A basin is alerted when the forecast reaches λ times the model's own 2-year flow, so a
-lower λ means more alerts and fewer missed floods.</p>
-<p>Every decision is calibrated on history only. The λ for water year {M['year']} uses the water years {M['past'][0]}–{M['past'][-1]}, and the next
-year's λ adds {M['year']} to that history. No year is calibrated with itself or with later years. Standard CRC pools all regions. Each past water year
-gives one loss curve: the share of its floods not warned at each λ. The year to be decided is still unknown, so it counts as one more year in which
-every flood is missed, and the average of all these curves is the calibration risk. Standard CRC takes the
-largest λ whose calibration risk stays within α, here λ = {lam_std:.2f} for every region (Step 1).</p>
-<p>Repeated every year in 2007–2018, each time from the years before it, standard CRC misses a mean share of {s['loss_std']:.3f} of the floods, within the tolerance. The misses are uneven:
-{words[s['fail_std']].lower()} regions are significantly above α, among them the Rio Grande at {rg['loss_std']:.3f} (Step 2). GeoCRC repeats the
-calibration within each of the {n_reg} regions, with only that region's past years with floods (Step 3). Where the model misses many floods, the region
-gets a lower λ and alerts earlier: the Rio Grande gets λ = {rg['lam']:.2f}. Where the model rarely misses, the region alerts less: the Mackenzie gets
-λ = {mk['lam']:.2f}. Each region's λ is then applied to its own gauges (Step 4).</p>
-{f2}
-<p>Over 2007–2018 no region is significantly above α under GeoCRC. Two regions sit slightly above it by point estimate ({above[0]:.2f} and {above[1]:.2f}),
-well within chance (Section O3). The pooled share of floods not warned falls from {s['loss_std']:.3f} to {s['loss_geo']:.3f}. Holding every region near
-the tolerance costs {s['days_geo']:.1f} days on alert per basin-year, against {s['days_std']:.1f} for standard CRC.</p>
-{f3}
+<header class="hero">
+<p class="kicker">Manuscript under double-anonymous review</p>
+<h1 class="ptitle">{TITLE}</h1>
+<p class="authors">Anonymous authors</p>
+<div class="links">{links}</div>
+</header>
+<section class="teaser" id="method">{stage_figure(M, cap)}</section>
+<section class="band"><h2>Summary</h2>
+<p>GeoAI models now inform disaster decisions, such as when to warn, where to send crews and what to inspect first. Their errors vary across space.
+One calibration for a whole territory can therefore meet its tolerance on average while whole regions fail. GeoCRC calibrates each decision within
+each region, from that region's past events only. It keeps every region near the tolerance that decision makers set, reports the cost, and defers to
+experts where the history is too short.</p></section>
+<section id="results"><h2>Regional results</h2>
+<p class="sub">Each region is coloured by its mean loss over the scored years: blue within the tolerance α, red above it. A red outline marks a region
+significantly above α. The maps switch between the two rules.</p>
+<div class="rulebar" data-rulebar="res" role="group" aria-label="Rule shown on the maps">
+<button type="button" class="rbtn" data-v="std" aria-pressed="true">{swatch("marker", NAT_GREY, NAT_GREY, marker="square")}<span><b>Standard CRC</b><small>one setting for all regions</small></span></button>
+<button type="button" class="rbtn" data-v="geo" aria-pressed="false">{swatch("marker", GEO_BLUE, GEO_BLUE, marker="circle")}<span><b>GeoCRC</b><small>one setting per region</small></span></button>
+<button type="button" class="sbtn auto">Pause</button>
+</div>
+<div class="cards3">{"".join(cards)}</div>
+<p class="note">Main-text tolerances; scored years 2007–2018 (flood), 2015–2024 (wildfire) and 2007–2024 (earthquake). Significance: one-sided t test
+against α, Holm-adjusted across the regions of a case, at the 5% level. Cost: mean over the scored units. Details in
+<a href="supplement.html#O2">O2</a> and <a href="supplement.html#O4">O4</a>.</p>
+</section>
+<section id="supplement"><h2>Online supplement</h2>
+<p class="sub">Further results that do not fit the PDF supplement, with interactive figures and downloadable tables. The main text cites them as
+Online Supplement O1 to O9.</p>
+<div class="sgrid">{scards}</div>
 </section>
 """
+
+
+def supplement_page(secs):
+    """The supplement page: top bar with a section menu that follows the reader, then every section in order."""
+    for sid, n, title, _, _ in SITE:
+        h2 = re.search(r"<h2>(.*?)</h2>", secs[sid]).group(1)
+        assert re.sub("<[^>]+>", "", h2).strip() == f"{n} {title}".strip(), (sid, h2)
+    nav = "".join(f'<a href="#{sid}">{(n + " ") if n else ""}{lab}</a>' for sid, n, _, lab, _ in SITE)
+    top = (f'<div class="topwrap"><header class="bar"><a class="brand" href="index.html">GeoCRC</a><span class="bsub">Online supplement</span>'
+           f'<a class="bhome" href="index.html">← Home</a></header><nav class="secnav" aria-label="Sections">{nav}</nav></div>')
+    body = ('<header class="shead"><h1 class="stitle1">Online supplement</h1>'
+            '<p class="lede">Further results of the manuscript that do not fit the PDF supplement. The main text cites them by section number, as '
+            'Online Supplement O1 to O9. The PDF supplement gives the regional guarantee with its proofs (Section S1) and the settings and regions '
+            f'of the three cases (Section S2).</p>{HOWTO}</header>'
+            + "".join(f'<section id="{sid}">{secs[sid]}</section>' for sid, *_ in SITE))
+    return top, body
+
+
+def site_page(title, desc, cls, top, body, payload, charts):
+    scripts = "".join(f'<script src="{CDN}{x}"></script>' for x in LIBS) if charts else ""
+    js = JS + (STAGE_JS if 'id="stagefig"' in body else "") + (NAV_JS if 'class="secnav"' in top else "")
+    return (PAGE.replace("%%TITLE%%", html.escape(title)).replace("%%DESC%%", html.escape(desc)).replace("%%CLASS%%", cls)
+            .replace("%%SCRIPTS%%", scripts).replace("%%CSS%%", CSS).replace("%%TOP%%", top).replace("%%BODY%%", body)
+            .replace("%%DATE%%", dt.date.today().isoformat())
+            .replace("%%PAYLOAD%%", json.dumps(payload, allow_nan=False, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/"))
+            .replace("%%JS%%", js))
 
 
 # ------------------------------------------------------------------------------------------------------------ build
@@ -1432,27 +1559,47 @@ def main():
     S["c5_earthquake"] = realism_chart("earthquake", [x["row"] for x in eq], 0.1)
     S["c7a"], S["c7b"], S["c7c"] = zoning_charts()
     S["c9_trend"] = trend_chart([x["row"] for x in D["trend"]])
-    S.update(method_figs(M))
+    H = home_results(rows, summ, D)
+    for case in CASES:
+        S[f"r_{case}"] = result_map(case)
     for k, s in S.items():                                                   # datasets each spec needs, attached in the page
         s["_ds"] = sorted(set(re.findall(r'"name": "([a-z0-9_]+)"', json.dumps(s))) & set(D))
         all_ticks(s)
     T = tables(rows, summ, fr, P, X9, wf, fl, eq, Z, BR, SH, TT)
-    text = page_text(flood_key)
-    assert text.count('<section id="O1">') == 1 and text.count('<li><a href="#O1">') == 1
-    text = text.replace('<section id="O1">', method_text(M) + '<section id="O1">').replace(
-        '<li><a href="#O1">', '<li><a href="#method">How GeoCRC sets a regional alert</a></li>\n<li><a href="#O1">')
-    body = add_citations(text, bib)
+    secs = dict(re.findall(r'<section id="(\w+)">(.*?)</section>', page_text(flood_key), flags=re.S))
+    assert list(secs) == [s[0] for s in SITE], list(secs)
+    cfg = vega_config()
+
+    def payload(body):
+        """Only the specs, datasets and tables that this page shows."""
+        charts = re.findall(r'class="chart[^"]*" id="([^"]+)"', body)
+        ds = {n for c in charts for n in S[c]["_ds"]} | (set(STAGE_DS) if 'id="stagefig"' in body else set())
+        tids = sorted(set(re.findall(r'data-table="([^"]+)"', body)) & set(T))
+        return charts, {"data": {k: D[k] for k in sorted(ds)}, "specs": {c: S[c] for c in charts}, "tables": {t: T[t] for t in tids}, "config": cfg}
+
+    site = {}
+    body = home_text(M, H, len(D["stage"]["gauges"]))
+    charts, pl = payload(body)
+    assert charts == [f"r_{case}" for case in CASES], charts
+    site["index.html"] = site_page(f"GeoCRC | {TITLE.split(': ', 1)[1]}", "Project page and online supplement of the GeoCRC manuscript: "
+                                   "regional risk control of decisions taken from GeoAI models.", "home", "", body, pl, charts)
+    top, body = supplement_page(secs)
+    body = add_citations(body, bib)
     used = [k for k in bib if f"#ref-{k}" in body]
     refs = sorted(used, key=lambda k: (last(authors(bib[k][1])[0]).lower(), bib[k][1].get("year", "")))
     body += f'<section id="references"><h2>References</h2><ol class="refs">{"".join(f"<li id=ref-{k}>{ref_line(bib[k])}</li>" for k in refs)}</ol></section>'
-    payload = json.dumps({"data": D, "specs": S, "tables": T, "config": vega_config()}, allow_nan=False, separators=(",", ":"), ensure_ascii=False)
-    page = PAGE.replace("%%SCRIPTS%%", "".join(f'<script src="{CDN}{x}"></script>' for x in LIBS)).replace("%%CSS%%", CSS) \
-        .replace("%%BODY%%", body).replace("%%DATE%%", dt.date.today().isoformat()).replace("%%PAYLOAD%%", payload.replace("</", "<\\/")).replace("%%JS%%", JS + STAGE_JS)
-    for out in (OUT, PAGES):
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(page)
-    (PAGES.parent / ".nojekyll").touch()
-    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1e6:.2f} MB): {len(S)} charts, {len(T)} tables, {len(refs)} references")
+    charts, pl = payload(body)
+    assert len(charts) + len(CASES) == len(S) and set(pl["tables"]) == set(T)
+    site["supplement.html"] = site_page("GeoCRC online supplement", "Online supplement of the GeoCRC manuscript: data descriptions and further "
+                                        "results, with interactive figures and tables.", "supp", top, body, pl, charts)
+    for out in OUT_DIRS:
+        out.mkdir(parents=True, exist_ok=True)
+        for f, page in site.items():
+            (out / f).write_text(page)
+    (OUT_DIRS[1] / ".nojekyll").touch()
+    for f, page in site.items():
+        print(f"  {f:12s} {len(page.encode()) / 1e6:.2f} MB")
+    print(f"wrote {len(site)} pages to {', '.join(str(o.relative_to(ROOT)) for o in OUT_DIRS)}: {len(S)} charts, {len(T)} tables, {len(refs)} references")
 
 
 def vega_config():
@@ -1650,27 +1797,6 @@ def page_text(flood_key):
                        "without a loss are left out.")).items()}
 
     return f"""
-<header class="top">
-<p class="kicker">Online supplement</p>
-<h1>GeoCRC: regionally risk-controlled spatial decision making for disaster management</h1>
-<p class="lede">This page accompanies the manuscript of the same title. The PDF supplement gives the regional guarantee with its proofs (Supplementary Section S1) and the settings and regions of the three case studies (Supplementary Section S2). This page gives the detailed data descriptions and all further results.</p>
-<div class="howto">
-<p><b>How to read it.</b> Hover any mark for its exact values. In figures with a legend, click an entry to hide or show that series, and hover it to highlight the series in every panel. Every table can be sorted by a click on its header and downloaded as CSV.</p>
-<p><b>Terms.</b> A region <i>fails</i> when its mean loss is significantly above the tolerance α: one-sided t test against α, Holm-adjusted across the regions of a case, at the 5% level. Colours keep one meaning throughout: grey squares, standard CRC; light-blue open triangles, the regional plug-in; dark-blue circles, GeoCRC; red, above α; blue, below it.</p>
-</div>
-<nav aria-label="Contents"><ol class="toc">
-<li><a href="#O1">O1 Data, models and decisions</a></li>
-<li><a href="#O2">O2 Regional failures at the main-text tolerances</a></li>
-<li><a href="#O3">O3 Power of the regional test and chance exceedances</a></li>
-<li><a href="#O4">O4 Tolerance sweep and cost at equal protection</a></li>
-<li><a href="#O5">O5 Agency-style rules and model recalibration</a></li>
-<li><a href="#O6">O6 Robustness to data and modelling choices</a></li>
-<li><a href="#O7">O7 Learned regions, scale and variation within regions</a></li>
-<li><a href="#O8">O8 Short history: higher cost, same risk</a></li>
-<li><a href="#O9">O9 No trend in losses over time</a></li>
-</ol></nav>
-</header>
-
 <section id="O1"><h2><span class="sn">O1</span> Data, models and decisions</h2>
 <p>Supplementary Table S1 summarises the settings of the three cases. This section gives their data, models and decision rules in detail. Figure O1.1 maps the regions.</p>
 {regions}
@@ -1768,15 +1894,16 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GeoCRC online supplement</title>
-<meta name="description" content="Online supplement to the manuscript on GeoCRC: data descriptions and further results, with interactive figures and tables.">
+<title>%%TITLE%%</title>
+<meta name="description" content="%%DESC%%">
 <style>%%CSS%%</style>
 %%SCRIPTS%%
 </head>
-<body>
+<body class="%%CLASS%%">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <pattern id="hatch" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff" fill-opacity="0"/><line x1="0" y1="0" x2="0" y2="6" stroke="#6B6B6B" stroke-width="1.2" stroke-opacity="0.55"/></pattern>
 </defs></svg>
+%%TOP%%
 <main>
 %%BODY%%
 <footer><p>Built on %%DATE%% from the outputs of the analysis code that accompanies the manuscript. Figures use Vega-Lite.</p></footer>
@@ -1876,9 +2003,65 @@ table.verdict tbody tr:nth-child(even){background:none}
 .vb.fail{background:#F6D5D2;color:#B3261E}.vb.hold{background:#DCE6F2;color:#1F4E99}.vb.na{background:#EFEFEF;color:#6b6b6b}
 #vg-tooltip-element td.key{max-width:none}
 #vg-tooltip-element{font-family:Aptos,"Segoe UI",system-ui,sans-serif;font-size:12px}
-@media (max-width:980px){.row4{grid-template-columns:repeat(2,minmax(0,1fr))}.row3{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:760px){.map3,.row2{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.row4,.row3{grid-template-columns:minmax(0,1fr)}.toc{columns:1}h1{font-size:1.45rem}.key{columns:2}}
+.hero{text-align:center;padding:2.4rem 0 .6rem}
+.hero p,.hero h1{margin-left:auto;margin-right:auto}
+.ptitle{font-size:clamp(1.7rem,3.3vw,2.55rem);line-height:1.2;font-weight:650;letter-spacing:-.01em;max-width:940px;margin:.7rem auto .8rem}
+.authors{font-size:1.1rem;color:var(--ink2);margin-bottom:1.1rem}
+.links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:7px;background:#363636;color:#fff;text-decoration:none;border-radius:999px;padding:7px 17px;font-size:15px}
+.pill:hover{background:#111}
+.home .teaser{margin-top:2rem}
+.teaser .stagefig{margin:0}
+.teaser figcaption{text-align:center;margin:.9rem auto 0}
+.home h2{border-top:0;text-align:center;margin:0 auto 1rem;padding-top:0;font-size:1.6rem;max-width:none}
+.home section{margin-top:3.2rem}
+.band{background:var(--soft);border-radius:14px;padding:1.6rem 1.6rem 1.8rem}
+.band p{margin:0 auto;font-size:1.06rem}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.rulebar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:0 0 1.2rem}
+.rbtn{display:inline-flex;align-items:center;gap:4px;font:inherit;text-align:left;border:1.5px solid #cfd4da;background:#fff;color:var(--ink);border-radius:12px;padding:6px 14px 6px 8px;cursor:pointer;transition:border-color .2s,background .2s}
+.rbtn b{display:block;font-size:15px}
+.rbtn small{display:block;font-size:12.5px;color:var(--muted)}
+.rbtn[aria-pressed=true]{border-color:var(--accent);background:#EEF3FA}
+.rbtn[data-v=std][aria-pressed=true]{border-color:#7F7F7F;background:#F3F3F3}
+.mapcard{border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px;background:#fff;min-width:0}
+.mapcard h3{margin:0;font-size:1.15rem}
+.mapcard .meta{margin:.1rem 0 .4rem;color:var(--muted);font-size:.9rem}
+.count{margin:.2rem 0 .3rem;font-size:.98rem}
+.rv{font-variant-numeric:tabular-nums;color:var(--accent);transition:color .3s}
+.count .rv{font-size:1.9rem;line-height:1;margin-right:.15rem;vertical-align:-0.12em}
+.rv.bad{color:#B3261E}
+.cost .rv{color:var(--ink)}
+.cost{margin:.5rem 0 0;font-size:.92rem;color:var(--ink2)}
+.resmap path{transition:fill .7s ease}
+.ckey{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;margin:.3rem auto 0;max-width:260px;font-size:12px;color:var(--ink2)}
+.ckl{text-align:center}
+.cgr{height:9px;border-radius:2px;border:1px solid #d0d0d0;background:linear-gradient(90deg,#2B6CB0 0%,#EDEDED 50%,#B2182B 100%)}
+.ckt{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums}
+.note{font-size:.9rem;color:var(--muted);text-align:center;max-width:860px;margin:1.1rem auto 0}
+.sub{text-align:center;margin:0 auto 1.3rem;color:var(--ink2)}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.scard{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;column-gap:12px;row-gap:4px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;text-decoration:none;color:var(--ink);background:#fff;transition:border-color .15s,box-shadow .15s,transform .15s}
+.scard:hover{border-color:#9FB5D6;box-shadow:0 4px 14px rgba(31,78,153,.10);transform:translateY(-1px)}
+.sbadge{grid-row:1/3;align-self:start;background:var(--accent);color:#fff;font-weight:600;border-radius:8px;min-width:2.5em;text-align:center;padding:3px 6px;font-size:.9rem}
+.stitle{font-weight:600;line-height:1.3}
+.sres{font-size:.88rem;color:var(--ink2);line-height:1.45}
+.topwrap{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.bar{display:flex;align-items:baseline;gap:10px;max-width:1180px;margin:0 auto;padding:10px 16px 2px}
+.brand{font-weight:700;font-size:1.1rem;color:var(--ink);text-decoration:none}
+.bsub{color:var(--muted);font-size:.92rem}
+.bhome{margin-left:auto;font-size:.92rem;text-decoration:none}
+.secnav{display:flex;gap:4px;overflow-x:auto;max-width:1180px;margin:0 auto;padding:4px 12px 8px;scrollbar-width:none}
+.secnav::-webkit-scrollbar{display:none}
+.secnav a{white-space:nowrap;text-decoration:none;color:var(--ink2);font-size:13.5px;padding:3px 10px;border-radius:999px}
+.secnav a:hover{background:var(--soft)}
+.secnav a[aria-current]{background:var(--accent);color:#fff}
+.supp section[id]{scroll-margin-top:96px}
+.stitle1{font-size:1.75rem;margin:1.6rem 0 .6rem}
+details.howto summary{cursor:pointer;font-weight:600;font-size:.95rem;padding:.15rem 0}
+@media (max-width:980px){.row4{grid-template-columns:repeat(2,minmax(0,1fr))}.row3{grid-template-columns:repeat(2,minmax(0,1fr))}.cards3{grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto}}
+@media (max-width:760px){.map3,.row2{grid-template-columns:minmax(0,1fr)}.topwrap{position:static}.supp section[id]{scroll-margin-top:12px}.hero{padding-top:1.4rem}}
+@media (max-width:560px){.row4,.row3{grid-template-columns:minmax(0,1fr)}.toc{columns:1}h1{font-size:1.45rem}.key{columns:2}.band{padding:1.2rem 1rem 1.4rem}.bsub{display:none}.rbtn small{display:none}.rbtn{padding:6px 12px 6px 6px}}
 """
 
 JS = r"""
@@ -1886,7 +2069,7 @@ JS = r"""
   "use strict";
   var P = JSON.parse(document.getElementById("payload").textContent);
   var VIEWS = {}, GROUPS = {}, STATE = {};
-  function st(g) { return STATE[g] || (STATE[g] = { off: [], hl: "", alpha: null }); }
+  function st(g) { return STATE[g] || (STATE[g] = { off: [], hl: "", alpha: null, rule: null }); }
   function specFor(id) {
     var s = JSON.parse(JSON.stringify(P.specs[id]));
     var ds = s._ds || []; delete s._ds;
@@ -1902,6 +2085,7 @@ JS = r"""
       var v = VIEWS[id]; if (!v) return;
       setSig(v, "off", s.off.slice()); setSig(v, "hl", s.hl);
       if (s.alpha !== null) setSig(v, "alpha", s.alpha);
+      if (s.rule !== null) setSig(v, "rule", s.rule);
       v.runAsync();
     });
   }
@@ -1950,6 +2134,29 @@ JS = r"""
       seg.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
       st(g).alpha = +b.dataset.v; sync(g);
     });
+  });
+  // rule switch of the home-page maps: every map of the group shows one rule, with its counts and costs; it alternates on its
+  // own once the maps are in view, until the reader picks a rule
+  document.querySelectorAll("[data-rulebar]").forEach(function (bar) {
+    var g = bar.dataset.rulebar, auto = bar.querySelector(".auto"), timer = null;
+    function set(r) {
+      bar.querySelectorAll("button[data-v]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.v === r ? "true" : "false"); });
+      document.querySelectorAll('.rv[data-g="' + g + '"]').forEach(function (e) { e.textContent = e.dataset[r]; e.classList.toggle("bad", e.dataset[r + "Bad"] === "1"); });
+      st(g).rule = r; sync(g);
+    }
+    function flip() { set(st(g).rule === "geo" ? "std" : "geo"); }
+    function stop() { clearInterval(timer); timer = null; auto.textContent = "Play"; }
+    function start() { clearInterval(timer); timer = setInterval(flip, 3000); auto.textContent = "Pause"; }
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      if (b === auto) { if (timer) stop(); else { flip(); start(); } }
+      else { stop(); set(b.dataset.v); }
+    });
+    st(g).rule = "std";
+    if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      new IntersectionObserver(function (es, obs) { if (es[0].isIntersecting) { obs.disconnect(); if (auto.textContent === "Pause") start(); } },
+                               { threshold: 0.35 }).observe(bar.parentNode);
+    } else stop();
   });
   // case tabs
   document.querySelectorAll(".tabs").forEach(function (bar) {
@@ -2015,6 +2222,23 @@ JS = r"""
 })();
 """
 
+
+NAV_JS = r"""
+(function () {
+  "use strict";
+  // section menu of the supplement page: mark the section being read and keep its entry in view
+  var nav = document.querySelector(".secnav"); if (!nav || !("IntersectionObserver" in window)) return;
+  var links = {}, seen = {}, ids = [];
+  nav.querySelectorAll('a[href^="#"]').forEach(function (a) { var id = a.getAttribute("href").slice(1); links[id] = a; ids.push(id); });
+  var obs = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { seen[e.target.id] = e.isIntersecting; });
+    var cur = ids.filter(function (id) { return seen[id]; })[0]; if (!cur) return;
+    ids.forEach(function (id) { if (id === cur) links[id].setAttribute("aria-current", "true"); else links[id].removeAttribute("aria-current"); });
+    var a = links[cur]; nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
+  }, { rootMargin: "-110px 0px -55% 0px" });
+  ids.forEach(function (id) { var s = document.getElementById(id); if (s) obs.observe(s); });
+})();
+"""
 
 STAGE_JS = r"""
 (function () {
