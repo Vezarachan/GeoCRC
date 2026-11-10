@@ -1,4 +1,5 @@
-"""Data for the step-by-step introduction of GeoCRC on the online supplement (flood case, alpha = 0.3).
+"""Data for the two animations of the web site's home page (flood case, alpha = 0.3): the research problem (problem())
+and the step-by-step introduction of GeoCRC (method_steps(), stage()).
 
 The four steps follow the flood animation made for talks: (1) past years' loss curves plus one imagined year with every
 flood missed give the calibration risk, and standard CRC takes the least cautious lambda within alpha for water year
@@ -65,10 +66,11 @@ def method_steps() -> dict:
                              above_geo=int((rep.geo_loss > ALPHA).sum())))
 
 
-def stage(M: dict, data_root: Path, crs: str, simplify_m: float = 9000) -> dict:
+def stage(M: dict, data_root: Path, crs: str, simplify_m: float = 9000, mark: str = "hysets_08405500") -> dict:
     """Map layer of the animated steps 2-4: region outlines, land and gauges in a unit frame (x 0-1000, y down), each gauge
     with the share of its floods not warned in 2007-2018 under standard CRC and under GeoCRC (year-by-year settings of
-    EXP-003 units.csv). The GeoCRC shares are checked against EXP-003 x8_basin_miss.csv."""
+    EXP-003 units.csv). The GeoCRC shares are checked against EXP-003 x8_basin_miss.csv. `mark`: the gauge of the opening
+    animation, returned as its index in the gauge list."""
     import geopandas as gpd
     from supp_tables import FLOOD as NAMES
     hyb = pd.concat([gpd.read_file(data_root / "caravan" / "hydrobasins" / f"hybas_{x}_lev03_v1c.shp") for x in ("na", "ar")])
@@ -113,7 +115,57 @@ def stage(M: dict, data_root: Path, crs: str, simplify_m: float = 9000) -> dict:
                None if np.isnan(b) else round(float(b), 3)] for x, y, g, a, b in zip(gx, gy, B.region, per["std"], per["geo"])]
     regions = [dict(id=g, name=NAMES[g], no=order[g] + 1, d=path(geom), lx=round((geom.representative_point().x - x0) * k),
                     ly=round((y1 - geom.representative_point().y) * k)) for g, geom in zip(study.HYBAS_ID, study.geometry)]
-    return dict(w=1000, h=round((y1 - y0) * k, 1), land=path(land), regions=sorted(regions, key=lambda r: r["no"]), gauges=gauges)
+    return dict(w=1000, h=round((y1 - y0) * k, 1), land=path(land), regions=sorted(regions, key=lambda r: r["no"]), gauges=gauges,
+                mark=int(np.nonzero(B.gauge_id.to_numpy() == mark)[0][0]))
+
+
+def problem(M: dict, data_root: Path, gauge: str = "hysets_08405500", years=(2007, 2018)) -> dict:
+    """Data of the opening animation (the research problem): one gauge's daily flow and forecast in the scored water years,
+    its floods and the alert decisions at every multiplier, and each region's share of floods not warned at the model's own
+    2-year flow. Floods, warnings and alert days follow EXP-003 run.basin_counts: a flood is a run of days with observed flow
+    >= the observed 2-year flow; it is warned at lambda when the forecast reached lambda x the model's 2-year flow on one of
+    the three evenings before it began. The floods' forecast ratios are checked against fig_extract_floods.csv and the
+    regional shares come from units.csv ('alert at q2 (uncalibrated)', the multiplier of the grid nearest to 1)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("flood_run", FLOOD / "run.py")      # EXP-003 run.py; EXP-001 has a run.py too
+    R = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(R)
+    from supp_tables import FLOOD as NAMES
+    g = pd.read_parquet(data_root / "caravan" / "pred.parquet", filters=[("gauge_id", "==", gauge)]).sort_values("date").reset_index(drop=True)
+    wy = R.water_year(g.date)
+    q2, q2p = R.q2_of(g, wy)
+    q, p = g.q_obs.to_numpy(), g.q_pred.to_numpy()
+    sel = (wy >= years[0]) & (wy <= years[1])
+    i0, i1 = np.nonzero(sel)[0][[0, -1]]
+    assert sel[i0:i1 + 1].all() and np.isfinite(p[sel]).all()
+    fs, fe = R.runs(np.nan_to_num(q, nan=-1) >= q2)
+    keep = sel[fs]
+    fs, fe = fs[keep], fe[keep]
+    r = np.array([np.max(p[s - R.LEAD:s]) / q2p for s in fs])                 # highest forecast of the 1-3 evenings before
+    F = pd.read_csv(FLOOD / "fig_extract_floods.csv", dtype={"region": str})
+    assert np.allclose(np.sort(r), np.sort(F[(F.gauge_id == gauge) & F.wy.between(*years)].r))
+    grid = np.array(M["grid"][1:])                                           # lambda = 0 (every day) is left out, as in the steps
+    on = p[sel][None, :] >= grid[:, None] * q2p
+    U0 = pd.read_csv(FLOOD / "units.csv", dtype={"region": str})
+    U = U0[(U0.scheme == "alert at q2 (uncalibrated)") & U0.wy.between(*years)]
+    reg = F[F.gauge_id == gauge].region.iloc[0]
+    C = U0[np.isclose(U0.alpha, M["alpha"])]                                  # each year's settings at the main tolerance
+    lam_std = C[C.scheme == "Global CRC"].groupby("wy").m.first()
+    lam_geo = C[(C.scheme == "RegimeCRC (HydroBASINS)") & (C.region == reg)].set_index("wy").m
+    lam_raw = float(U.m.iloc[0])
+    k_raw = int(np.argmin(np.abs(grid - lam_raw)))                           # its place in the (rounded) grid of the steps
+    assert np.allclose(U.m, lam_raw) and abs(grid[k_raw] - lam_raw) < 1e-3
+    raw = U.groupby("region").loss.mean()
+    assert round(float(U.loss.mean()), 2) == 0.67                            # the introduction's 67% of floods unwarned
+    sig = lambda v: float(f"{v:.4g}")
+    t = g.date.iloc[i0]
+    return dict(gauge="Black River above Malaga, New Mexico", region=NAMES[reg], start=t.strftime("%Y-%m-%d"), years=list(years), q2=round(q2, 4), q2p=round(q2p, 4), k_raw=k_raw,
+                obs=[sig(v) for v in q[sel]], fc=[sig(v) for v in p[sel]],
+                floods=[dict(i=int(s - i0), e=int(e - i0), peak=sig(q[s:e + 1].max()), pre=sig(r_ * q2p), r=round(float(r_), 4),
+                             lam_std=round(float(lam_std[y]), 4), lam_geo=round(float(lam_geo[y]), 4))
+                        for s, e, r_, y in zip(fs, fe, r, wy[fs])],
+                days=[round(float(d), 2) for d in on.sum(1) / (years[1] - years[0] + 1)],
+                raw={NAMES[k]: round(float(v), 3) for k, v in raw.items()}, raw_pooled=round(float(U.loss.mean()), 3))
 
 
 if __name__ == "__main__":

@@ -39,7 +39,7 @@ OUT_DIRS = (ROOT / "manuscript" / "online", ROOT / "docs")                     #
 BIB = ROOT / "manuscript" / "02_references.bib"
 sys.path[:0] = [str(HERE), str(ROOT / "src")]
 from supp_tables import FLOOD, FIRE                                          # noqa: E402  region names as in the tables
-from online_method_steps import method_steps, stage                          # noqa: E402  data of the animation
+from online_method_steps import method_steps, problem, stage                 # noqa: E402  data of the animations
 from paperfigs.figstyle import (NAT_GREY, PLUG, GEO_BLUE, ALPHA_RED, BAD, REGION_COLS, LATER, HOLD)   # noqa: E402
 
 CDN = "https://cdn.jsdelivr.net/npm/"
@@ -1267,10 +1267,34 @@ def method_data(M, flood_key):
                         loss_geo=r(g["loss_geo"]), days_std=r(g["days_std"]), days_geo=r(g["days_geo"]), fail_std=g["fail_std"],
                         fail_geo=g["fail_geo"]) for g in reg]}
     d["stage"] = stage(M, DATA, NA_ALBERS)
+    d["problem"] = problem(M, DATA)
     d["stage"].update(alpha=M["alpha"], lam_std=M["national"]["lam"], year=M["year"], fail_std=M["summary"]["fail_std"],
                       loss_std=M["summary"]["loss_std"], loss_geo=M["summary"]["loss_geo"],
                       days_std=M["summary"]["days_std"], days_geo=M["summary"]["days_geo"])
     return d
+
+
+def problem_figure(Q, M):
+    """The opening animation (PROB_JS): the research problem in five scenes, one headline each, with a button per scene."""
+    F = max(Q["floods"], key=lambda f: f["peak"])                            # the story flood; the decision is the evening before it
+    t = dt.date.fromisoformat(Q["start"]) + dt.timedelta(days=F["i"] - 1)
+    rg = next(g for g in M["regions"].values() if g["name"] == Q["region"])
+    pct = lambda v: f"{int(100 * v + 0.5 + 1e-9)}%"                         # half up, as Math.round in the page (0.685 -> 69%)
+    scenes = "".join(f'<button type="button" class="scn" data-s="{i}"><b>{i + 1}</b> {t_}</button>' for i, t_ in enumerate(
+        ("Deciding from a forecast", "An imperfect model", "Risk control", "Uneven across space", "GeoCRC")))
+    label = (f"Animation in five scenes. One: on the evening of {t.day} {t:%B %Y} at the Black River, New Mexico, the AI forecast of the next "
+             "three days stays below the flood level, so a simple rule issues no alert. Two: the next day the flood came without warning; trusted "
+             f"as it is, the forecast missed {pct(Q['raw_pooled'])} of all floods in {Q['years'][0]} to {Q['years'][1]}. Three: risk control lowers "
+             f"the alert line until past floods missed stay within a tolerance of {pct(M['alpha'])}; one line for all regions misses "
+             f"{pct(M['summary']['loss_std'])} of floods, but here still no alert. Four: that one line misses many floods in some regions, "
+             f"{pct(rg['loss_std'])} in the {Q['region']}. Five: GeoCRC sets an alert line for each region from its own past floods; the "
+             f"{Q['region']} misses {pct(rg['loss_geo'])} at the price of more alert days, and this flood is warned.")
+    return (f'<figure class="fig probfig" id="probfig"><div class="stagewrap"><svg class="stage" role="img" aria-label="{label}"></svg></div>'
+            f'<div class="probbar"><button type="button" class="sbtn play">Play</button>{scenes}</div>'
+            f'<figcaption class="src">Data: the flood case of the paper, {html.escape(Q["gauge"])} and the 17 HydroBASINS regions, water years '
+            f'{Q["years"][0]}–{Q["years"][1]}, tolerance α = {M["alpha"]:g}. Flows are shown on a log scale as multiples of the flood level (observed '
+            "flow over the observed 2-year flow; forecast over the model's own 2-year flow), so an alert line sits at its multiplier λ. One line for "
+            "all regions: standard CRC.</figcaption></figure>")
 
 
 def stage_figure(M, caption):
@@ -1326,7 +1350,8 @@ SITE = [
     ("O9", "O9", "No trend in losses over time", "Trend",
      "GeoCRC's losses show no trend over the scored years in any case."),
 ]
-STAGE_DS = ["m_grid", "m_nat", "m_natr", "m_reg", "m_regcur", "m_regr", "stage"]   # datasets of the animation (STAGE_JS)
+STAGE_DS = ["m_grid", "m_nat", "m_natr", "m_reg", "m_regcur", "m_regr", "stage"]   # datasets of the method animation (STAGE_JS)
+PROB_DS = ["m_grid", "problem", "stage"]                                           # datasets of the opening animation (PROB_JS)
 HOWTO = ('<details class="howto"><summary>How to read this page</summary>'
          "<p>Hover any mark for its exact values. In figures with a legend, click an entry to hide or show that series, and hover it to highlight "
          "the series in every panel. Every table can be sorted by a click on its header and downloaded as CSV.</p>"
@@ -1412,7 +1437,7 @@ def result_map(case):
         projection=R["proj"], params=[{"name": "rule", "value": "std"}])
 
 
-def home_text(M, H, n_g):
+def home_text(M, H, n_g, Q):
     a, n_reg = M["alpha"], len(M["regions"])
     cap = (f"Flood alerts at the tolerance α = {a:g}. Standard CRC sets one alert multiplier λ for all {n_reg} regions from their pooled past years. "
            f"GeoCRC sets one λ per region from that region's own past years. Dots, the {n_g:,} gauges, coloured by the share of their floods not "
@@ -1441,12 +1466,13 @@ def home_text(M, H, n_g):
 <p class="authors">Anonymous authors</p>
 <div class="links">{links}</div>
 </header>
-<section class="teaser" id="method">{stage_figure(M, cap)}</section>
+<section class="teaser" id="problem">{problem_figure(Q, M)}</section>
 <section class="band"><h2>Summary</h2>
 <p>GeoAI models now inform disaster decisions, such as when to warn, where to send crews and what to inspect first. Their errors vary across space.
 One calibration for a whole territory can therefore meet its tolerance on average while whole regions fail. GeoCRC calibrates each decision within
 each region, from that region's past events only. It keeps every region near the tolerance that decision makers set, reports the cost, and defers to
 experts where the history is too short.</p></section>
+<section id="method"><h2>How GeoCRC sets a regional alert level</h2>{stage_figure(M, cap)}</section>
 <section id="results"><h2>Regional results</h2>
 <p class="sub">Each region is coloured by its mean loss over the scored years: blue within the tolerance α, red above it. A red outline marks a region
 significantly above α. The maps switch between the two rules.</p>
@@ -1486,7 +1512,8 @@ def supplement_page(secs):
 
 def site_page(title, desc, cls, top, body, payload, charts):
     scripts = "".join(f'<script src="{CDN}{x}"></script>' for x in LIBS) if charts else ""
-    js = JS + (STAGE_JS if 'id="stagefig"' in body else "") + (NAV_JS if 'class="secnav"' in top else "")
+    js = (JS + (PROB_JS if 'id="probfig"' in body else "") + (STAGE_JS if 'id="stagefig"' in body else "")
+          + (NAV_JS if 'class="secnav"' in top else ""))
     return (PAGE.replace("%%TITLE%%", html.escape(title)).replace("%%DESC%%", html.escape(desc)).replace("%%CLASS%%", cls)
             .replace("%%SCRIPTS%%", scripts).replace("%%CSS%%", CSS).replace("%%TOP%%", top).replace("%%BODY%%", body)
             .replace("%%DATE%%", dt.date.today().isoformat())
@@ -1573,12 +1600,13 @@ def main():
     def payload(body):
         """Only the specs, datasets and tables that this page shows."""
         charts = re.findall(r'class="chart[^"]*" id="([^"]+)"', body)
-        ds = {n for c in charts for n in S[c]["_ds"]} | (set(STAGE_DS) if 'id="stagefig"' in body else set())
+        ds = ({n for c in charts for n in S[c]["_ds"]} | (set(STAGE_DS) if 'id="stagefig"' in body else set())
+              | (set(PROB_DS) if 'id="probfig"' in body else set()))
         tids = sorted(set(re.findall(r'data-table="([^"]+)"', body)) & set(T))
         return charts, {"data": {k: D[k] for k in sorted(ds)}, "specs": {c: S[c] for c in charts}, "tables": {t: T[t] for t in tids}, "config": cfg}
 
     site = {}
-    body = home_text(M, H, len(D["stage"]["gauges"]))
+    body = home_text(M, H, len(D["stage"]["gauges"]), D["problem"])
     charts, pl = payload(body)
     assert charts == [f"r_{case}" for case in CASES], charts
     site["index.html"] = site_page(f"GeoCRC | {TITLE.split(': ', 1)[1]}", "Project page and online supplement of the GeoCRC manuscript: "
@@ -2012,7 +2040,13 @@ table.verdict tbody tr:nth-child(even){background:none}
 .pill:hover{background:#111}
 .home .teaser{margin-top:2rem}
 .teaser .stagefig{margin:0}
-.teaser figcaption{text-align:center;margin:.9rem auto 0}
+.home .stagefig figcaption{text-align:center;margin:.9rem auto 0}
+.probbar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:.8rem 0 0}
+.scn{font:inherit;font-size:14px;border:1.5px solid #cfd4da;background:#fff;color:var(--ink2);border-radius:999px;padding:5px 14px;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.scn b{color:var(--accent);margin-right:2px}
+.scn[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.scn[aria-current] b{color:#fff}
+.probfig figcaption.src{font-size:.82rem;color:var(--muted);text-align:center;margin:.6rem auto 0}
 .home h2{border-top:0;text-align:center;margin:0 auto 1rem;padding-top:0;font-size:1.6rem;max-width:none}
 .home section{margin-top:3.2rem}
 .band{background:var(--soft);border-radius:14px;padding:1.6rem 1.6rem 1.8rem}
@@ -2237,6 +2271,288 @@ NAV_JS = r"""
     var a = links[cur]; nav.scrollLeft = a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2;
   }, { rootMargin: "-110px 0px -55% 0px" });
   ids.forEach(function (id) { var s = document.getElementById(id); if (s) obs.observe(s); });
+})();
+"""
+
+PROB_JS = r"""
+(function () {
+  "use strict";
+  // The research problem in five scenes, one headline each.
+  // 1. A decision from a forecast: alert if the forecast reaches the flood level. 2. The model is imperfect: the flood came
+  // without warning, and trusting the forecast as it is misses most floods. 3. Risk control: lower the alert line until past
+  // floods missed stay within a tolerance; one line for all regions (standard CRC); here still no alert. 4. The failures of
+  // that one line are uneven across space. 5. GeoCRC: an alert line for each region, from its own past floods; the region
+  // keeps the tolerance at its own price, and this flood is warned.
+  // Flows are shown as multiples of the flood level: observed flow / observed 2-year flow, forecast / the model's own
+  // 2-year flow. On this scale the flood level is 1 and an alert line sits at its multiplier lambda.
+  var fig = document.getElementById("probfig"); if (!fig) return;
+  var P = JSON.parse(document.getElementById("payload").textContent), D = P.data, Q = D.problem, S = D.stage;
+  var NS = "http://www.w3.org/2000/svg", A = S.alpha;
+  var svg = fig.querySelector("svg.stage"), playBtn = fig.querySelector(".play"), btns = [].slice.call(fig.querySelectorAll(".scn"));
+  var F = Q.floods.reduce(function (a, b) { return b.peak > a.peak ? b : a; });
+  var T = F.i - 1, P0 = Math.max(0, T - 7), P1 = Math.min(Q.obs.length - 1, T + 3), n = P1 - P0 + 1, jT = T - P0;
+  var obs = Q.obs.slice(P0, P1 + 1).map(function (v) { return v / Q.q2; }), fT = Q.fc[T] / Q.q2p;
+  var LSTD = F.lam_std, LGEO = F.lam_geo;
+  var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var td = new Date(Date.UTC(+Q.start.slice(0, 4), +Q.start.slice(5, 7) - 1, +Q.start.slice(8, 10)) + T * 864e5);
+  var tday = td.getUTCDate() + " " + MONTHS[td.getUTCMonth()];
+  var info = {}; D.m_reg.forEach(function (g) { info[g.series] = g; });
+  var regs = S.regions.map(function (r) {
+    var g = info[r.name]; return { name: r.name, d: r.d, lx: r.lx, ly: r.ly, v: g.loss_std, vg: g.loss_geo, fail: g.fail_std, failg: g.fail_geo };
+  });
+  var home = info[Q.region], hi = regs.filter(function (r) { return r.name === Q.region; })[0];
+  var pct = function (v) { return Math.round(v * 100) + "%"; };
+  var days = function (v) { return v < 10 ? v.toFixed(1) : String(Math.round(v)); };
+  var SC = [0, 8, 15.5, 27, 34], T_END = 47.5;                            // scene starts and end (seconds)
+  function ease(x) { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); }
+  function lin(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  var C0 = hex("#2B6CB0"), C1 = hex("#EDEDED"), C2 = hex("#B2182B"), PALE = hex("#F7F7F7");
+  var RED = "#B3261E", BLUE = "#1F4E99", INK = "#1A1A1A", GREY = "#4D4D4D";
+  function rgbOf(v) {
+    var a, b, f; if (v <= A) { a = C0; b = C1; f = v / A; } else { a = C1; b = C2; f = Math.min(1, (v - A) / (1 - A)); }
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+  function mix(a, b, f) { return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+  function css(c) { return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; }
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e;
+  }
+  function vis(e, o) { e.setAttribute("opacity", o.toFixed(3)); e.style.visibility = o > 0.001 ? "visible" : "hidden"; }
+  function text(parent, x, y, lines, attrs, gap) {                       // one or more lines, white outline for legibility
+    var g = el("g", {}, parent);
+    [true, false].forEach(function (back) {
+      lines.forEach(function (s, j) {
+        var a = Object.assign({ x: x, y: y + j * (gap || 0) }, attrs);
+        if (back) Object.assign(a, { stroke: "#FFFFFF", "stroke-width": 5, "stroke-linejoin": "round" });
+        el("text", a, g).textContent = s;
+      });
+    });
+    return g;
+  }
+  function card(parent, x, y, w, h, stroke, rows) {                      // rows: [dy, size, weight, fill, text]
+    var g = el("g", {}, parent);
+    el("rect", { x: x, y: y, width: w, height: h, rx: 12, fill: "#FFFFFF", stroke: stroke, "stroke-width": 2 }, g);
+    rows.forEach(function (r) { el("text", { x: x + 16, y: y + r[0], "font-size": r[1], "font-weight": r[2], fill: r[3] }, g).textContent = r[4]; });
+    return g;
+  }
+  function pill(parent, x, y, w, h, label, color, fill) {
+    var g = el("g", {}, parent);
+    el("rect", { x: x, y: y, width: w, height: h, rx: h / 2, fill: fill, stroke: color, "stroke-width": 2 }, g);
+    el("text", { x: x + w / 2, y: y + h / 2 + h * 0.18, "font-size": h * 0.5, "font-weight": 800, "text-anchor": "middle", fill: color }, g).textContent = label;
+    return g;
+  }
+  var L, G = {}, t = 0, mode = null;
+  function layout(cw) {
+    var wide = cw >= 760, o = { wide: wide };
+    if (wide) { o.W = 1200; o.H = 640; o.h1 = 46; o.h2 = 22; o.fs = 21; o.x0 = 90; o.x1 = 1110; o.y0 = 200; o.y1 = 560; o.ty = 74; }
+    else { o.W = 420; o.H = 760; o.h1 = 29; o.h2 = 16; o.fs = 16; o.x0 = 26; o.x1 = 394; o.y0 = 250; o.y1 = 590; o.ty = 48; }
+    var top = wide ? 140 : 150, bottom = wide ? 20 : 220;
+    o.ms = Math.min((o.W - (wide ? 40 : 10)) / S.w, (o.H - top - bottom) / S.h);
+    o.mx = (o.W - S.w * o.ms) / 2; o.my = top + (o.H - top - bottom - S.h * o.ms) / 2;
+    return o;
+  }
+  var VLO = 0.1, VHI = Math.max.apply(null, obs) * 1.25;
+  function X(j) {                                                         // the past and the next three days get half the width each
+    var xT = (L.x0 + L.x1) / 2;
+    return j <= jT ? L.x0 + j / jT * (xT - L.x0) : xT + (j - jT) / (n - 1 - jT) * (L.x1 - xT);
+  }
+  function Y(v) {                                                         // log scale: low flows and the alert lines stay apart
+    return L.y1 - Math.log(Math.max(v, VLO) / VLO) / Math.log(VHI / VLO) * (L.y1 - L.y0);
+  }
+  function path(a, b) { var s = ""; for (var j = a; j <= b; j++) s += (j > a ? "L" : "M") + X(j).toFixed(1) + "," + Y(obs[j]).toFixed(1); return s; }
+  var HEAD = [["Decisions rest on AI forecasts", "But the model is imperfect", "Risk control: lower the alert line",
+               "One line fails some regions", "GeoCRC: an alert line for each region"],
+              [["Decisions rest", "on AI forecasts"], ["But the model", "is imperfect"], ["Risk control: lower", "the alert line"],
+               ["One line fails", "some regions"], ["GeoCRC: an alert", "line for each region"]]];
+  var SUB = [["Black River, New Mexico, evening of " + tday + " " + td.getUTCFullYear() + ": alert or not?",
+              "The next day, the flood came without warning",
+              "Decision makers set a tolerance: at most " + pct(A) + " of floods missed, on average",
+              "One alert line for all " + regs.length + " flood regions, " + Q.years[0] + "–" + Q.years[1],
+              "Each region keeps the same " + pct(A) + " tolerance, from its own past floods"],
+             [["Black River, New Mexico,", tday + " " + td.getUTCFullYear() + ": alert or not?"],
+              ["The next day, the flood", "came without warning"],
+              ["Decision makers set a tolerance: at", "most " + pct(A) + " of floods missed, on average"],
+              ["One alert line for all " + regs.length + " flood", "regions, " + Q.years[0] + "–" + Q.years[1]],
+              ["Same " + pct(A) + " tolerance in every region,", "from the region's own past floods"]]];
+  function build() {
+    L = layout(svg.getBoundingClientRect().width || fig.clientWidth);
+    mode = L.wide; svg.innerHTML = ""; svg.setAttribute("viewBox", "0 0 " + L.W + " " + L.H);
+    var fs = L.fs, k = L.wide ? 0 : 1, W = L.wide, defs = el("defs", {}, svg);
+    G.cobs = el("rect", { x: 0, y: 0, width: 0, height: L.H }, el("clipPath", { id: "pc-obs" }, defs));   // the past
+    G.cfc = el("rect", { x: 0, y: 0, width: 0, height: L.H }, el("clipPath", { id: "pc-fc" }, defs));    // the next three days
+    // scenes 4-5: the map, zoomed out around the gauge
+    G.map = el("g", {}, svg);
+    var mg = el("g", { transform: "translate(" + L.mx.toFixed(1) + "," + L.my.toFixed(1) + ") scale(" + L.ms.toFixed(4) + ")" }, G.map);
+    el("path", { d: S.land, fill: "#F2F2F2", stroke: "none" }, mg);
+    G.regs = regs.map(function (r) {
+      var p = el("path", { d: r.d, fill: "#F7F7F7", stroke: "#FFFFFF", "stroke-width": 1.4, "vector-effect": "non-scaling-stroke" }, mg);
+      el("title", {}, p).textContent = r.name + ": " + pct(r.v) + " of floods missed with one line, " + pct(r.vg) + " with GeoCRC"; return p;
+    });
+    G.outl = regs.map(function (r) {
+      return r.fail ? el("path", { d: r.d, fill: "none", stroke: RED, "stroke-width": 3, "vector-effect": "non-scaling-stroke" }, mg) : null;
+    });
+    var gm = S.gauges[S.mark]; G.P = [L.mx + gm[0] * L.ms, L.my + gm[1] * L.ms];
+    el("circle", { cx: G.P[0], cy: G.P[1], r: W ? 7 : 6, fill: INK, stroke: "#FFFFFF", "stroke-width": 2 }, G.map);
+    // scenes 4-5: the pooled and the regional numbers, one line (std) then GeoCRC (geo)
+    var hx = L.mx + hi.lx * L.ms, hy = L.my + hi.ly * L.ms, bw = W ? 370 : 190, bh = W ? 150 : 128;
+    var ax = W ? 40 : 14, ay = W ? 170 : L.H - bh - 22, rx = W ? 40 : L.W - bw - 14, ry = W ? L.H - bh - 40 : ay;
+    var big = W ? 60 : 44;
+    G.avg = el("g", {}, svg);
+    G.avgS = card(G.avg, ax, ay, bw, bh, BLUE, [[W ? 66 : 54, big, 800, BLUE, pct(S.loss_std)], [W ? 98 : 80, fs, 400, INK, W ? "of floods missed, all regions" : "missed, all regions"],
+                                                [W ? 128 : 108, fs, 700, BLUE, "✓ within " + pct(A)]]);
+    G.avgG = card(G.avg, ax, ay, bw, bh, BLUE, [[W ? 66 : 54, big, 800, BLUE, pct(S.loss_geo)], [W ? 98 : 80, fs, 400, INK, W ? "of floods missed, all regions" : "missed, all regions"],
+                                                [W ? 128 : 108, fs, 700, BLUE, W ? "✓ no region significantly above" : "✓ no region clearly above"]]);
+    G.rio = el("g", {}, svg);
+    el("line", { x1: W ? rx + bw : rx + bw / 2, y1: W ? ry + bh / 2 : ry, x2: hx, y2: hy, stroke: GREY, "stroke-width": 2 }, G.rio);
+    el("circle", { cx: hx, cy: hy, r: 5, fill: GREY }, G.rio);
+    G.rioS = card(G.rio, rx, ry, bw, bh, RED, [[W ? 66 : 54, big, 800, RED, pct(hi.v)], [W ? 98 : 80, fs, 400, INK, "of floods missed in"],
+                                               [W ? 128 : 108, fs, 700, RED, "the " + hi.name + " ✗"]]);
+    G.rioG = card(G.rio, rx, ry, bw, bh, BLUE, [[W ? 66 : 54, big, 800, BLUE, pct(hi.vg)], [W ? 98 : 80, fs, 400, INK, W ? "missed in the " + hi.name + " ✓" : hi.name + " ✓"],
+                                                [W ? 128 : 108, fs - (W ? 1 : 2), 700, GREY, W ? "price: " + days(home.days_geo) + " alert days a year, not " + days(home.days_std) : days(home.days_geo) + " alert days, not " + days(home.days_std)]]);
+    // scenes 1-3 and the end of 5: the decision evening, its known past and its unknown next three days
+    G.h = el("g", {}, svg);
+    var xT = X(jT), top = L.y0 - (W ? 34 : 30);
+    G.shade = el("rect", { x: xT, y: top, width: L.x1 - xT, height: L.y1 - top, fill: "#EDEDED" }, G.h);
+    G.unk = text(G.h, (xT + L.x1) / 2, (top + Y(1)) / 2 + (W ? 22 : 16), ["?"], { "font-size": W ? 64 : 48, "font-weight": 800, "text-anchor": "middle", fill: "#B5B5B5" });
+    el("line", { x1: L.x0, x2: L.x1, y1: L.y1, y2: L.y1, stroke: "#9A9A9A", "stroke-width": 1.2 }, G.h);
+    G.zl = [text(G.h, (L.x0 + xT) / 2, L.y1 + fs + 10, [W ? "Past week: known" : "Past: known"], { "font-size": fs, "font-weight": 700, "text-anchor": "middle", fill: "#2B5F9E" }),
+            text(G.h, (xT + L.x1) / 2, L.y1 + fs + 10, ["Next 3 days: unknown"], { "font-size": fs, "font-weight": 700, "text-anchor": "middle", fill: "#6B6B6B" }),
+            text(G.h, (xT + L.x1) / 2, L.y1 + fs + 10, [W ? "Next 3 days: what happened" : "What happened"], { "font-size": fs, "font-weight": 700, "text-anchor": "middle", fill: "#2B5F9E" })];
+    G.now = el("g", {}, G.h);
+    el("line", { x1: xT, x2: xT, y1: top, y2: L.y1, stroke: INK, "stroke-width": 2 }, G.now);
+    text(G.now, xT, top - 10, ["Now"], { "font-size": fs + 1, "font-weight": 800, "text-anchor": "middle", fill: INK });
+    el("path", { d: path(0, jT), fill: "none", stroke: "#2B5F9E", "stroke-width": W ? 4 : 3, "stroke-linejoin": "round", "clip-path": "url(#pc-obs)" }, G.h);
+    el("path", { d: path(jT, n - 1), fill: "none", stroke: "#2B5F9E", "stroke-width": W ? 4 : 3, "stroke-linejoin": "round", "clip-path": "url(#pc-fc)" }, G.h);
+    G.flv = el("g", {}, G.h);
+    el("line", { x1: L.x0, x2: L.x1, y1: Y(1), y2: Y(1), stroke: "#B2282B", "stroke-width": 2, "stroke-dasharray": "8 6" }, G.flv);
+    text(G.flv, L.x0, Y(1) - 10, ["Flood level"], { "font-size": fs, "font-weight": 700, fill: "#B2282B" });
+    // the forecast: one number for the next three days
+    var cx = (xT + L.x1) / 2;
+    G.fc = el("g", {}, G.h);
+    el("line", { x1: xT, x2: L.x1, y1: Y(fT), y2: Y(fT), stroke: INK, "stroke-width": 3, "stroke-dasharray": "9 6" }, G.fc);
+    el("circle", { cx: cx, cy: Y(fT), r: W ? 8 : 6.5, fill: "#FFFFFF", stroke: INK, "stroke-width": 2.5 }, G.fc);
+    text(G.fc, cx, Y(fT) - (W ? 16 : 12), [W ? "AI forecast: highest flow of the next 3 days" : "AI forecast, next 3 days"], { "font-size": fs - 1, "font-weight": 700, "text-anchor": "middle", fill: INK });
+    // the alert line: starts at the flood level, slides to the multiplier of the rule (scenes 3 and 5)
+    G.alv = el("g", {}, G.h);
+    G.alvLine = el("line", { x1: xT, x2: L.x1, y1: 0, y2: 0, stroke: INK, "stroke-width": 3 }, G.alv);
+    G.alvLab = [text(G.alv, L.x1, 0, ["Alert line"], { "font-size": fs, "font-weight": 800, "text-anchor": "end", fill: INK }),
+                text(G.alv, L.x1, 0, [W ? "One alert line for all regions" : "One line, all regions"], { "font-size": fs, "font-weight": 800, "text-anchor": "end", fill: INK }),
+                text(G.alv, L.x1, 0, [W ? hi.name + " alert line" : hi.name + " line"], { "font-size": fs, "font-weight": 800, "text-anchor": "end", fill: BLUE })];
+    // the decision, taken now, left of the Now line at the forecast's height
+    var vw = W ? 196 : 124, vh = W ? 44 : 34, vx = xT - vw - (W ? 18 : 10), vy = Y(fT) - vh / 2;
+    G.v = [pill(G.h, vx, vy, vw, vh, "No alert", GREY, "#FFFFFF"), pill(G.h, vx, vy, vw, vh, "Still no alert", GREY, "#FFFFFF"),
+           pill(G.h, vx, vy, vw, vh, "Alert ✓", BLUE, "#DCE6F2")];
+    var jp = jT; for (var j = jT; j < n; j++) if (obs[j] > obs[jp]) jp = j;
+    G.miss = el("g", {}, G.h);
+    el("circle", { cx: X(jp), cy: Y(obs[jp]), r: W ? 13 : 10, fill: RED, stroke: "#FFFFFF", "stroke-width": 3 }, G.miss);
+    text(G.miss, X(jp) - 22, Y(obs[jp]) + 10, ["✗ Flood missed"], { "font-size": W ? 30 : 21, "font-weight": 800, "text-anchor": "end", fill: RED });
+    G.hit = el("g", {}, G.h);
+    el("circle", { cx: X(jp), cy: Y(obs[jp]), r: W ? 13 : 10, fill: BLUE, stroke: "#FFFFFF", "stroke-width": 3 }, G.hit);
+    text(G.hit, X(jp) - 22, Y(obs[jp]) + 10, ["✓ Flood warned"], { "font-size": W ? 30 : 21, "font-weight": 800, "text-anchor": "end", fill: BLUE });
+    // the explanation cards of scenes 1-3, over the quiet past week (wide) or below the chart (phones)
+    var kx = W ? L.x0 + 10 : 14, ky = W ? L.y0 - 6 : L.y1 + fs + 26, kw = W ? 500 : L.W - 28, kh = W ? 92 : 104, r0 = W ? 36 : 30, r1 = W ? 70 : 58;
+    G.k = [card(G.h, kx, ky, kw, kh, GREY, [[r0, fs, 700, INK, W ? "Simple rule: alert if the forecast" : "Simple rule: alert if the forecast"], [r1, fs, 700, INK, "reaches the flood level"]]),
+           card(G.h, kx, ky, kw, kh, RED, [[r0 + (W ? 12 : 10), W ? 46 : 36, 800, RED, pct(Q.raw_pooled)], [r1 + (W ? 4 : 18), fs - 2, 400, INK, W ? "of floods missed by the simple rule, " + Q.years[0] + "–" + Q.years[1] : "of floods missed by the simple rule"]]),
+           card(G.h, kx, ky, kw, kh, BLUE, [[r0 + (W ? 12 : 10), W ? 46 : 36, 800, BLUE, pct(S.loss_std) + " ✓"], [r1 + (W ? 4 : 18), fs - 2, 400, INK, W ? "missed: the highest line that kept past years within " + pct(A) : "missed: highest line within " + pct(A) + " in the past"]])];
+    G.k.push(card(G.h, kx, ky, kw, kh, BLUE, [[r0 + (W ? 12 : 10), W ? 46 : 36, 800, BLUE, pct(hi.vg) + " ✓"], [r1 + (W ? 4 : 18), fs - 2, 400, INK, W ? "missed in the " + hi.name + ", at " + days(home.days_geo) + " alert days a year, not " + days(home.days_std) : hi.name + ": " + days(home.days_geo) + " alert days a year"]]));
+    G.k2 = text(G.h, kx + kw - 14, ky + r0 + (W ? 12 : 10), ["price: more alerts"], { "font-size": fs - 2, "font-weight": 700, "text-anchor": "end", fill: GREY });
+    G.k1 = text(G.h, kx + kw - 14, ky + r0 + (W ? 12 : 10), ["✗"], { "font-size": W ? 40 : 32, "font-weight": 800, "text-anchor": "end", fill: RED });
+    // headlines, one per scene
+    G.heads = HEAD[k].map(function (h, i) {
+      var g = el("g", {}, svg), lines = typeof h === "string" ? [h] : h, sub = typeof SUB[k][i] === "string" ? [SUB[k][i]] : SUB[k][i];
+      lines.forEach(function (s, j) { el("text", { x: L.W / 2, y: L.ty + j * (L.h1 + 6), "font-size": L.h1, "font-weight": 800, "text-anchor": "middle", fill: INK }, g).textContent = s; });
+      var sy = L.ty + (lines.length - 1) * (L.h1 + 6) + L.h2 + 18;
+      sub.forEach(function (s, j) { el("text", { x: L.W / 2, y: sy + j * (L.h2 + 6), "font-size": L.h2, "text-anchor": "middle", fill: "#5E5E5E" }, g).textContent = s; });
+      return g;
+    });
+    draw(t);
+  }
+  function setLine(lam) {                                                 // move the alert line and its labels to lam
+    var y = Y(lam), fs = L.fs, f = ease((fT - lam) / (fT - LGEO));   // labels above the line, below it once under the forecast
+    G.alvLine.setAttribute("y1", y.toFixed(1)); G.alvLine.setAttribute("y2", y.toFixed(1));
+    var ly = (y - 10 + f * (fs + 16)).toFixed(1);
+    G.alvLab.forEach(function (g) { [].forEach.call(g.childNodes, function (e) { e.setAttribute("y", ly); }); });
+  }
+  function draw(tt) {
+    t = tt;
+    var s1 = SC[1], s2 = SC[2], s3 = SC[3], s4 = SC[4];
+    // zoom: out to the map in scene 4, back to the river at the end of scene 5
+    var zOut = ease((tt - s3 - 0.2) / 1.4), zIn = ease((tt - s4 - 4.2) / 1.4), hz = zOut - zIn;
+    var s = 1 - 0.97 * hz, z = 4 - 3 * hz, p = G.P;
+    G.h.setAttribute("transform", "translate(" + (p[0] * (1 - s)).toFixed(1) + "," + (p[1] * (1 - s)).toFixed(1) + ") scale(" + s.toFixed(4) + ")");
+    vis(G.h, Math.max(1 - ease((tt - s3 - 0.6) / 1.0), ease((tt - s4 - 4.6) / 0.9)));
+    G.map.setAttribute("transform", "translate(" + (p[0] * (1 - z)).toFixed(1) + "," + (p[1] * (1 - z)).toFixed(1) + ") scale(" + z.toFixed(4) + ")");
+    vis(G.map, ease((tt - s3 - 0.2) / 1.0) * (1 - ease((tt - s4 - 4.4) / 0.9)));
+    // scene 1: the past, the unknown future, the flood level, the forecast, the simple rule, the decision
+    G.cobs.setAttribute("width", (X(jT) * lin((tt - 0.6) / 1.4) + 4).toFixed(1));
+    vis(G.now, ease((tt - 1.9) / 0.4)); vis(G.shade, ease((tt - 2.2) / 0.5) * (1 - 0.65 * ease((tt - s1 - 0.8) / 0.6)));
+    vis(G.unk, ease((tt - 2.4) / 0.5) * (1 - ease((tt - s1 - 0.6) / 0.4)));
+    var known = ease((tt - s1 - 1.6) / 0.5);
+    vis(G.zl[0], ease((tt - 1.4) / 0.5)); vis(G.zl[1], ease((tt - 2.4) / 0.5) * (1 - known)); vis(G.zl[2], known);
+    vis(G.flv, ease((tt - 3.0) / 0.5)); vis(G.fc, ease((tt - 3.9) / 0.5));
+    vis(G.k[0], ease((tt - 4.9) / 0.5) * (1 - ease((tt - s1 - 3.4) / 0.4)));
+    vis(G.v[0], ease((tt - 6.2) / 0.4) * (1 - ease((tt - s2 - 0.6) / 0.4)));
+    // scene 2: the next three days; the simple rule misses most floods
+    G.cfc.setAttribute("width", (X(jT) + (L.x1 - X(jT) + 4) * lin((tt - s1 - 0.9) / 1.3)).toFixed(1));
+    vis(G.miss, ease((tt - s1 - 2.6) / 0.4) * (1 - ease((tt - s4 - 7.6) / 0.4)));
+    vis(G.k[1], ease((tt - s1 - 3.8) / 0.5) * (1 - ease((tt - s2 - 4.4) / 0.4))); vis(G.k1, ease((tt - s1 - 4.2) / 0.4) * (1 - ease((tt - s2 - 4.4) / 0.4)));
+    // scene 3: the alert line appears at the flood level and slides down to the one line of standard CRC
+    var lam = 1 - (1 - LSTD) * ease((tt - s2 - 1.4) / 2.6);
+    lam = lam - (LSTD - LGEO) * ease((tt - s4 - 6.0) / 1.6);           // scene 5: down to the region's own line
+    setLine(lam);
+    vis(G.alv, ease((tt - s2 - 0.5) / 0.5));
+    var lab1 = ease((tt - s2 - 4.2) / 0.4), lab2 = ease((tt - s4 - 5.8) / 0.4);
+    vis(G.alvLab[0], 1 - lab1); vis(G.alvLab[1], lab1 * (1 - lab2)); vis(G.alvLab[2], lab2);
+    var k2off = 1 - ease((tt - s4) / 0.3);
+    vis(G.k[2], ease((tt - s2 - 4.4) / 0.5) * k2off); vis(G.k2, ease((tt - s2 - 5.6) / 0.5) * k2off);
+    vis(G.k[3], ease((tt - s4 - 8.8) / 0.5));
+    vis(G.v[1], ease((tt - s2 - 7.0) / 0.4) * (1 - ease((tt - s4 - 5.8) / 0.3)));
+    // scene 4: the map of one line
+    regs.forEach(function (r, i) {
+      var c0 = mix(PALE, rgbOf(r.v), ease((tt - s3 - 1.4 - i * 0.06) / 0.6)), c = css(mix(c0, rgbOf(r.vg), ease((tt - s4 - 0.4 - i * 0.05) / 0.7)));
+      if (G.regs[i].getAttribute("fill") !== c) G.regs[i].setAttribute("fill", c);
+      if (G.outl[i]) vis(G.outl[i], ease((tt - s3 - 2.8) / 0.5) * (1 - ease((tt - s4 - 0.6) / 0.6)));
+    });
+    var maps = 1 - ease((tt - s4 - 4.0) / 0.5);
+    vis(G.avg, ease((tt - s3 - 3.4) / 0.5) * maps); vis(G.rio, ease((tt - s3 - 4.8) / 0.5) * maps);
+    var geo = ease((tt - s4 - 1.2) / 0.5);
+    vis(G.avgS, 1 - geo); vis(G.avgG, geo); vis(G.rioS, 1 - geo); vis(G.rioG, geo);
+    // scene 5, back at the river: the region's line lies below the forecast, so the alert goes out
+    vis(G.v[2], ease((tt - s4 - 7.8) / 0.4)); vis(G.hit, ease((tt - s4 - 8.3) / 0.4));
+    // headlines
+    G.heads.forEach(function (g, i) {
+      var a = ease((tt - SC[i] - 0.1) / 0.5), b = i + 1 < SC.length ? 1 - ease((tt - SC[i + 1] + 0.3) / 0.4) : 1;
+      vis(g, i === 0 ? Math.min(b, ease((tt + 0.4) / 0.5)) : a * b);
+    });
+    var cur = 0; SC.forEach(function (s0, i) { if (tt >= s0 - 1e-6) cur = i; });
+    btns.forEach(function (b, i) { if (i === cur) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
+  }
+  // playback; the scene buttons jump to a scene and play from there
+  var playing = false, last = null, raf = null;
+  function frame(ts) {
+    if (!playing) return;
+    if (last !== null) t = Math.min(T_END, t + (ts - last) / 1000);
+    last = ts; draw(t);
+    if (t >= T_END) { stop(); playBtn.textContent = "Replay"; return; }
+    raf = requestAnimationFrame(frame);
+  }
+  function play() { if (t >= T_END) t = 0; playing = true; last = null; playBtn.textContent = "Pause"; raf = requestAnimationFrame(frame); }
+  function stop() { playing = false; if (raf) cancelAnimationFrame(raf); raf = null; playBtn.textContent = "Play"; }
+  playBtn.addEventListener("click", function () { if (playing) stop(); else play(); });
+  btns.forEach(function (b, i) { b.addEventListener("click", function () { stop(); draw(SC[i]); play(); }); });
+  window.__hero = { draw: function (x) { stop(); draw(x); }, SC: SC };
+  build();
+  var hm = /[#&]t=([0-9.]+)/.exec(location.hash); if (hm) { draw(+hm[1]); return; }
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, started = false;
+  if ("IntersectionObserver" in window && !reduce) {
+    new IntersectionObserver(function (es, obs) {
+      es.forEach(function (e) { if (e.isIntersecting && !started) { started = true; obs.disconnect(); play(); } });
+    }, { threshold: 0.35 }).observe(svg);
+  } else draw(T_END);
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(function () { var w = svg.getBoundingClientRect().width; if (w && (w >= 760) !== mode) build(); }).observe(fig);
+  }
 })();
 """
 
