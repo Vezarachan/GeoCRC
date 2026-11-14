@@ -1327,7 +1327,7 @@ def stage_figure(M, caption):
 
 # ------------------------------------------------------------------------------------------------------------- site
 TITLE = "GeoCRC: Regionally Risk-controlled Spatial Decision Making for Disaster Management"
-CODE_URL = "https://anonymous.4open.science/r/GeoCRC-2866/"
+CODE_URL = "https://anonymous.4open.science/r/GeoCRC-17D2/"
 # the sections of the supplement page: (section id, number, title, nav label, main result). The results are those of
 # Supplementary Table S2 of the PDF supplement; the main text cites the sections by number.
 SITE = [
