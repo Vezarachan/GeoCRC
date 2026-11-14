@@ -156,20 +156,24 @@ ax.text(-0.1, GMAX * 0.95, "decide\nhere", fontsize=SMALL_PT, ha="right", va="to
 oh = fig.add_subplot(gc[1, 2]); oh.axis("off")
 oh.text(0.0, 0.0, "outcome", fontsize=BODY_PT, fontweight="bold", color="#444", transform=oh.transAxes)
 fday = int(dd[(dd >= 1) & (q >= 1)][0]) if ((dd >= 1) & (q >= 1)).any() else None
+# The rule rows use the rule's own scale, flow / the model's 2-year flow, so each tick sits exactly at its lambda;
+# the flood zone (observed flow >= the gauge's observed 2-year flow) then starts at 1 / q2p.
+fc_r, obs_r, flood_r, XMAX = fc / q2p, obs / q2p, 1 / q2p, GMAX / q2p
 for r, (name, m, geo) in enumerate(rules, start=1):
-    lev = m * q2p; alert = fc >= lev
-    g = fig.add_subplot(gc[r + 1, 0]); g.set_xlim(0, GMAX); g.set_ylim(-1, 1)
-    g.add_patch(Rectangle((1, -0.45), GMAX - 1, 0.9, color=ZONE, lw=0, zorder=0))
-    g.hlines(0, 0, GMAX, color="#D0D0D0", lw=2.0, zorder=1); g.vlines(lev, -0.7, 0.7, color="#333", lw=1.4, zorder=3)
+    alert = fc_r >= m
+    assert alert == (fc >= m * q2p)                          # same decision as the rule in raw units
+    g = fig.add_subplot(gc[r + 1, 0]); g.set_xlim(0, XMAX); g.set_ylim(-1, 1)
+    g.add_patch(Rectangle((flood_r, -0.45), XMAX - flood_r, 0.9, color=ZONE, lw=0, zorder=0))
+    g.hlines(0, 0, XMAX, color="#D0D0D0", lw=2.0, zorder=1); g.vlines(m, -0.7, 0.7, color="#333", lw=1.4, zorder=3)
     # open circle = forecast, filled diamond = observed
-    g.scatter([fc], [0], s=18, facecolor="white", edgecolor=KNOWN, linewidth=1.0, zorder=5)
-    g.scatter([obs], [0], s=11, marker="D", color=KNOWN, zorder=5)
-    g.set_yticks([]); g.spines["left"].set_visible(False); g.set_xticks([0, 1, 2])
+    g.scatter([fc_r], [0], s=18, facecolor="white", edgecolor=KNOWN, linewidth=1.0, zorder=5)
+    g.scatter([obs_r], [0], s=11, marker="D", color=KNOWN, zorder=5)
+    g.set_yticks([]); g.spines["left"].set_visible(False); g.set_xticks([t for t in (0, 1, 2, 3) if t <= XMAX])
     g.tick_params(axis="x", labelsize=SMALL_PT, length=2)
     if r < 3:
         g.set_xticklabels([])
     else:
-        g.set_xlabel("flow ÷ flood level", fontsize=BODY_PT, labelpad=1)
+        g.set_xlabel("flow ÷ model's 2-year flow", fontsize=BODY_PT, labelpad=1)
     g.set_title(name if m == 1 else f"{name}, λ = {m:.2f}", fontsize=BODY_PT, loc="left", pad=1.5, fontweight="bold",
                 color=GEO_BLUE if geo else "#444")
     a = fig.add_subplot(gc[r + 1, 1], sharex=ax); a.set_ylim(0, 1); a.set_yticks([]); a.spines["left"].set_visible(False)
