@@ -248,7 +248,7 @@ After Stage 2 of all three cases (commands run from the folder of the script):
 | Web site (`docs/`, served by GitHub Pages; a copy in `manuscript/online/`): the project page `index.html` (animations of the research problem and of the method, summary, maps of the regional results) and the online supplement `supplement.html` (Sections O1-O9) | `python EXP-005/build_online_supplement.py` (reads the outputs listed below and the data root; data of the two animations from `online_method_steps.py`) |
 | O2 regional results, O4 tolerance sweep | `python EXP-005/supp_tables.py` |
 | O3 power of the regional test; regions above α by chance | `python EXP-005/power_analysis.py`; `python EXP-005/x9_chance_count.py` |
-| O4 cost at equal worst-region risk | `python EXP-005/figures.py` (risk-budget table and frontier), then `python EXP-005/supp_tables_r6.py` |
+| Fig. 10 (`fig_cost`); O4 cost at equal worst-region risk | `python sweep.py --fine` in `EXP-001`, `EXP-003` and `EXP-004` (tolerance grid of step 0.005), `python EXP-005/figures.py` (risk-budget table and frontier), then `python EXP-005/fig_cost.py` and `python EXP-005/supp_tables_r6.py` |
 | O5 agency-style rules and recalibration | `python EXP-005/supp_realism_tables.py` (from each case's `realism_table.csv`) |
 | O6 robustness | flood: `fl7_static_indices.py --predict` then `run.py --tag _fl7`; `run.py --obs-only`; `run.py --decluster 7`; `run.py --rp 5`; `fl8_q2pred.py`. Wildfire: `fi7_sensitivity.py`, `c8_default_cutoff.py`. Earthquake: `x2_calib2007.py` |
 | O7 learned regions | printed by the three `run.py` (GeoRegime rows of the unit tables) |

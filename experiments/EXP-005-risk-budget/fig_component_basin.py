@@ -5,15 +5,18 @@ Map, conceptual but true to geography: the Pecos main stem smoothed (sd 7 km) an
 catchment outlets (Black River above Malaga filled); towns as grey squares at their standard coordinates (context only).
 Callout: one line from the Black River gauge to its daily flow, Oct 1997 to evening t = 11 Sep 2013 (Caravan streamflow,
 local data root), drawn vertically: time runs down, flow (log) to the right; 30-day running maximum, Gaussian-smoothed.
-Type follows the AAG graphics guidelines (text > 6 pt at final size, Arial, lines >= 0.3 pt); here 7.5-9.5 pt.
+Type (2026-11-25): drawn at the scale of the Affinity canvas of Figure 1 (423 mm wide, printed at 180 mm, factor 0.4255), every
+label 15.5 pt there = 6.6 pt in print (house floor 6.5 pt), Aptos; labels that would collide get a thin leader line.
 Contract: claim = the forecast gauge is one of many sampled along a real river, each with its own flood history; palette =
 neutral (land, towns, text) + signal blue (water, flow) + accent red (flood). Transparent background; SVG/PDF keep text
-editable. Output: components/c1_pecos_basin{,_nolabels}.{svg,pdf,tiff,png}. Run with PYTHONPATH=../../src."""
-import os
+editable. Output: components/c1_pecos_basin{,_nolabels}.{svg,pdf,tiff,png}. Run with PYTHONPATH=../../src; an argument sets another
+output folder."""
+import os, sys
 from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl, matplotlib.pyplot as plt, matplotlib.patheffects
 from matplotlib.patches import Polygon
+from paperfigs.figstyle import register_aptos
 
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("REGIMECRC_DATA", str(Path.home() / "Academy/Research/Project/2026/RegimeCRC/dataset"))) / "caravan"
@@ -33,12 +36,14 @@ GAUGES = ["08377900", "08378500", "08379500", "08380500", "08390500", "08398500"
 LAB = {"08377900": "Rio Mora", "08378500": "Pecos nr Pecos", "08379500": "Pecos nr Anton Chico", "08380500": "Gallinas Creek",
        "08390500": "Rio Hondo", "08398500": "Rio Penasco", "08401200": "S. Seven Rivers", "08401900": "Rocky Arroyo",
        "08405150": "Dark Canyon", "08405500": "Black River", "08408500": "Delaware River"}
-OFF = {"08377900": (-5, 4), "08378500": (-5, -1), "08379500": (-5, -2), "08380500": (5, 2), "08390500": (-5, 0), "08398500": (-5, 0),
-       "08401200": (-5, 1.5), "08401900": (-5, -1.5), "08405150": (-5, 0), "08405500": (-6, -3), "08408500": (-5, -3)}
+OFF = {"08377900": (-2.6, 3.2), "08378500": (-2.6, -1.6), "08379500": (-2.8, -1.6), "08380500": (2.8, 1.6),
+       "08390500": (-2.8, -0.4), "08398500": (-7.0, 5.5), "08401200": (-10.0, 3.9), "08401900": (-14.0, 2.2),
+       "08405150": (-18.0, 0.2), "08405500": (-16.0, -2.4), "08408500": (-8.0, -7.5)}                  # mm; leader if |dx| > 5
 TOWNS = [("Las Vegas", -105.22, 35.59, "left"), ("Santa Rosa", -104.68, 34.94, "right"), ("Fort Sumner", -104.24, 34.47, "right"),
          ("Roswell", -104.52, 33.39, "above"), ("Artesia", -104.40, 32.84, "right"), ("Carlsbad", -104.23, 32.42, "left")]
 
-mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 8.0,
+FS, LW = 15.5, 1.27                                                  # label size (pt) and line scale on the canvas
+mpl.rcParams.update({"font.family": "sans-serif", "font.sans-serif": [register_aptos(), "DejaVu Sans"], "font.size": FS,
                      "svg.fonttype": "none", "pdf.fonttype": 42, "axes.linewidth": 0.6, "axes.spines.top": False,
                      "axes.spines.right": False, "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 2.5,
                      "ytick.major.size": 2.5, "legend.frameon": False})
@@ -66,12 +71,12 @@ from shapely.geometry import Polygon as SPolygon, MultiPolygon
 PB = MultiPolygon([SPolygon(g.exterior) for g in getattr(PB, 'geoms', [PB])]) if PB.geom_type == 'MultiPolygon' else SPolygon(PB.exterior)   # no holes
 b = np.array([c.total_bounds for c in cats.values()] + [PB.bounds])  # frame: the basin and all catchments, with a margin
 x0, y0, x1, y1 = b[:, 0].min(), b[:, 1].min(), b[:, 2].max(), b[:, 3].max()
-XL, YL = (x0 - 44e3, x1 + 12e3), (y0 - 8e3, y1 + 8e3)
-H = 162.0                                                            # component height (mm)
+XL, YL = (x0 - 60e3, x1 + 12e3), (y0 - 8e3, y1 + 8e3)
+H = 205.0                                                            # component height (mm)
 WM = H * (XL[1] - XL[0]) / (YL[1] - YL[0])                           # map width at true aspect
 MPM = (XL[1] - XL[0]) / WM                                           # metres per mm on the map
-WC = 50.0                                                            # width of the flow-history part (mm)
-PATH_X0, YB, RB, THETA, L2, BW = WM + 9.0, 104.0, 20.0, np.radians(35), 27.0, 35.0   # ribbon: x, fold height, radius, turn, run, width
+WC = 56.0                                                            # width of the flow-history part (mm)
+PATH_X0, YB, RB, THETA, L2, BW = WM + 12.0, 131.5, 25.3, np.radians(35), 34.2, 44.3   # ribbon: x, fold height, radius, turn, run, width
 WF = WM + WC
 
 # ---- conceptual river: smoothed, tapered main stem; one smooth stroke per tributary gauge; soft catchment blobs ----
@@ -150,7 +155,7 @@ env = 10 ** np.log10(qs.rolling(31, center=True, min_periods=1).max()).rolling(6
                                                                                win_type="gaussian").mean(std=10)
 fl = q[q.q_obs > Q2]
 
-out = HERE / "components"; out.mkdir(exist_ok=True)
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "components"; out.mkdir(exist_ok=True)
 for labels in (True, False):
     fig = plt.figure(figsize=(WF / 25.4, H / 25.4))
     ax = fig.add_axes([0, 0, WM / WF, 1])
@@ -160,42 +165,45 @@ for labels in (True, False):
                                       linewidth=0.8, zorder=1.5 if s == SEL else 1)
     for s, c in TRUNK.items():                                       # tributary trunk inside the catchment, tapering to the source
         sg_ = np.stack([c[:-1], c[1:]], axis=1)
-        ax.add_collection(LineCollection(sg_, linewidths=np.linspace(0.3, 0.9, len(sg_)), colors=WATER, capstyle="round", zorder=2))
+        ax.add_collection(LineCollection(sg_, linewidths=np.linspace(0.4, 1.3, len(sg_)), colors=WATER, capstyle="round", zorder=2))
     for s, c in TRIB.items():
-        ax.plot(c[:, 0], c[:, 1], color=WATER, lw=0.9, solid_capstyle="round", zorder=2)
+        ax.plot(c[:, 0], c[:, 1], color=WATER, lw=1.3, solid_capstyle="round", zorder=2)
     seg = np.stack([MS[:-1], MS[1:]], axis=1)                        # tapered main stem: thin at the source, wide downstream
-    ax.add_collection(LineCollection(seg, linewidths=np.linspace(0.8, 2.8, len(seg)), colors=WATER, capstyle="round", zorder=3))
-    ax.scatter(towns.geometry.x, towns.geometry.y, s=12, marker="s", color=TOWN, edgecolor="white", linewidth=0.4,
+    ax.add_collection(LineCollection(seg, linewidths=np.linspace(1.0, 4.2, len(seg)), colors=WATER, capstyle="round", zorder=3))
+    ax.scatter(towns.geometry.x, towns.geometry.y, s=34, marker="s", color=TOWN, edgecolor="white", linewidth=0.4,
                zorder=5)                                             # squares = towns; circles = gauges
     for _, r in pts.iterrows():
         sel = r.sid == SEL
-        ax.plot(*GPOS[r.sid], marker="o", ms=4.6 if sel else 3.2, mfc=INK if sel else "white", mec=INK,
-                mew=0.8, zorder=6)
+        ax.plot(*GPOS[r.sid], marker="o", ms=8.6 if sel else 5.6, mfc=INK if sel else "white", mec=INK,
+                mew=1.1, zorder=6)
     ax.set_xlim(*XL); ax.set_ylim(*YL); ax.set_aspect("equal"); ax.axis("off")
     if labels:
         for _, r in pts.iterrows():
             dx, dy = OFF[r.sid]
-            ax.annotate(LAB[r.sid], tuple(GPOS[r.sid]), xytext=(dx, dy), textcoords="offset points", fontsize=8.0,
-                        ha="right" if dx < 0 else "left", va="center", color=INK, fontweight="bold" if r.sid == SEL else None,
-                        zorder=9, path_effects=[mpl.patheffects.withStroke(linewidth=2.2, foreground="white")])   # halo over rivers
+            gx, gy = GPOS[r.sid]
+            lx, ly = gx + dx * MPM, gy + dy * MPM
+            if abs(dx) > 5:
+                ax.plot([lx + 0.8 * MPM, gx], [ly, gy], color=MUTED, lw=0.7, zorder=5.5)
+            ax.text(lx, ly, LAB[r.sid], fontsize=FS, ha="right" if dx < 0 else "left", va="center", color=INK,
+                    fontweight="bold" if r.sid == SEL else None, zorder=9,
+                    path_effects=[mpl.patheffects.withStroke(linewidth=3.0, foreground="white")])        # halo over rivers
+        TOFF = {"Las Vegas": (2.4, -1.8, "left"), "Santa Rosa": (-2.6, 0, "right"), "Fort Sumner": (-2.6, 0, "right"),
+                "Roswell": (-4.5, 5.0, "center"), "Artesia": (3.4, 3.0, "left"), "Carlsbad": (3.6, 1.4, "left")}
         for _, r in towns.iterrows():
-            kw = dict(fontsize=7.5, color=TOWN, fontstyle="italic", zorder=9)
-            if r.side == "above":
-                ax.text(r.geometry.x, r.geometry.y + 1.3 * MPM, r["name"], ha="center", va="bottom", **kw)
-            else:
-                ax.text(r.geometry.x + (1.6 if r.side == "left" else -1.6) * MPM, r.geometry.y, r["name"],
-                        ha=r.side, va="center", **kw)
+            dx, dy, ha = TOFF[r["name"]]
+            ax.text(r.geometry.x + dx * MPM, r.geometry.y + dy * MPM, r["name"], ha=ha, va="center", fontsize=FS, color=TOWN,
+                    fontstyle="italic", zorder=9, path_effects=[mpl.patheffects.withStroke(linewidth=2.4, foreground=BASIN)])
         mx, my = main.geometry.iloc[int(len(main) * 0.55)].coords[0]
-        ax.text(mx + 2.0 * MPM, my, "Pecos\nRiver", fontsize=9.5, color=FLOW, fontstyle="italic", ha="left", va="center",
+        ax.text(mx + 3.0 * MPM, my + 4 * MPM, "Pecos\nRiver", fontsize=FS, color=FLOW, fontstyle="italic", ha="left", va="center",
                 linespacing=1.0)
 
     # scale bar, lower left: alternating 0-50-100 km segments with ticks (drawn in both versions; numbers only with labels)
-    sx, sy, bh = XL[0] + 1.0 * MPM, YL[0] + 3.0 * MPM, 0.9 * MPM
-    for k_, (a_, b_) in enumerate(((0, 25e3), (25e3, 50e3), (50e3, 100e3))):
-        ax.add_patch(mpl.patches.Rectangle((sx + a_, sy), b_ - a_, bh, fc=INK if k_ != 1 else "white", ec=INK, lw=0.5, zorder=8))
+    sx, sy, bh = XL[0] + 2.0 * MPM, YL[0] + 5.0 * MPM, 1.4 * MPM
+    for k_, (a_, b_) in enumerate(((0, 25e3), (25e3, 50e3))):
+        ax.add_patch(mpl.patches.Rectangle((sx + a_, sy), b_ - a_, bh, fc=INK if k_ != 1 else "white", ec=INK, lw=0.7, zorder=8))
     if labels:
-        for v, lab_ in ((0, "0"), (50, "50"), (100, "100 km")):
-            ax.text(sx + v * 1e3, sy + bh + 0.8 * MPM, lab_, fontsize=7.5, ha="left" if v == 0 else "center", va="bottom", color=INK)
+        for v, lab_ in ((0, "0"), (50, "50 km")):
+            ax.text(sx + v * 1e3, sy + bh + 1.0 * MPM, lab_, fontsize=FS, ha="left" if v == 0 else "center", va="bottom", color=INK)
 
     # ---- the flow history of the selected gauge as a ribbon: straight up from t, then folding to the left ----
     # The time axis is a path in mm on the canvas: from t (bottom, level with the gauge) straight up, then an arc turning
@@ -227,33 +235,31 @@ for labels in (True, False):
     cx_, cy_ = at(se, he)
     bx_, by_ = at(se[::-1], 0.0)
     ov.add_patch(Polygon(np.r_[np.c_[cx_, cy_], np.c_[bx_, by_]], closed=True, fc=FLOW_FILL, ec="none", zorder=1))
-    ov.plot(cx_, cy_, color=FLOW, lw=0.9, zorder=2)
+    ov.plot(cx_, cy_, color=FLOW, lw=1.3, zorder=2)
     sg = np.linspace(0, S, 400)
     ov.plot(*at(sg, 0.0), color=INK, lw=0.6, zorder=3)               # the time axis
-    ov.plot(*at(sg, hh(Q2)), color=FLOOD, lw=0.7, zorder=3)          # flood level, parallel to the axis
+    ov.plot(*at(sg, hh(Q2)), color=FLOOD, lw=1.1, zorder=3)          # flood level, parallel to the axis
     fx, fy = at(ss(fl.date), hh(fl.q_obs.to_numpy()))
-    ov.scatter(fx, fy, s=6, color=FLOOD, lw=0, zorder=4)
+    ov.scatter(fx, fy, s=16, color=FLOOD, lw=0, zorder=4)
     for yr in (1998, 2001, 2004, 2007, 2010, 2013):                  # year ticks on the left of the axis
         s_ = ss([pd.Timestamp(f"{yr}-01-01")])[0]
-        ov.plot(*at([s_, s_], np.array([0.0, -1.2])), color=INK, lw=0.6, zorder=3)
+        ov.plot(*at([s_, s_], np.array([0.0, -1.5])), color=INK, lw=0.8, zorder=3)
         if labels:
-            lx, ly = at(s_, -2.0)
-            ov.text(lx[0], ly[0], str(yr), fontsize=8.0, ha="right", va="center", color=INK)
+            lx, ly = at(s_, -2.4)
+            ov.text(lx[0], ly[0], str(yr), fontsize=FS, ha="right", va="center", color=INK)
     ov.plot(*at([0, 0], np.array([0.0, BW])), color=INK, lw=0.8, zorder=4)          # t, across the ribbon
     for v in (0.01, 0.1, 1):                                         # flow ticks along the t line
         tx, ty = at(0.0, hh(v))
-        ov.plot([tx[0], tx[0]], [ty[0], ty[0] - 1.2], color=INK, lw=0.6, zorder=4)
+        ov.plot([tx[0], tx[0]], [ty[0], ty[0] - 1.5], color=INK, lw=0.8, zorder=4)
         if labels:
-            ov.text(tx[0], ty[0] - 1.8, f"{v:g}", fontsize=8.0, ha="center", va="top", color=INK)
+            ov.text(tx[0], ty[0] - 2.0, f"{v:g}", fontsize=FS, ha="center", va="top", color=INK)
     ov.plot([GX, X0], [GY, YT], color=INK, lw=0.6, zorder=5)         # the callout: one line from the gauge to t
     if labels:
         tx, ty = at(0.0, BW / 2)
-        ov.text(tx[0], ty[0] - 5.0, "flow (mm/day)", fontsize=8.5, ha="center", va="top", color=INK)
-        ov.text(X0 + 0.8, YT + 1.0, "t", fontsize=8.5, fontweight="bold", ha="left", va="bottom", color=INK)
-        fx2, fy2 = at(ss([pd.Timestamp("2011-06-01")])[0], hh(Q2) + 0.8)
-        ov.text(fx2[0], fy2[0], "flood\nlevel", fontsize=7.5, color=FLOOD, ha="left", va="center", linespacing=1.0)
-        ov.text(WF - 1.0, H - 1.5, "Black River above Malaga", fontsize=9.5, fontweight="bold", ha="right", va="top", color=INK)
-        ov.text(WF - 1.0, H - 4.6, "flow, Oct 1997 to evening t", fontsize=8.0, ha="right", va="top", color=MUTED)
+        ov.text(tx[0], ty[0] - 8.6, "flow (mm/day)", fontsize=FS, ha="center", va="top", color=INK)
+        ov.text(X0 + 1.0, YT + 0.6, "t", fontsize=FS, fontweight="bold", ha="left", va="bottom", color=INK)
+        fx2, fy2 = at(ss([pd.Timestamp("2011-06-01")])[0], hh(Q2) + 1.2)
+        ov.text(fx2[0], fy2[0], "flood\nlevel", fontsize=FS, color=FLOOD, ha="left", va="center", linespacing=1.0)
     name = "c1_pecos_basin" if labels else "c1_pecos_basin_nolabels"
     for ext in ("svg", "pdf"):
         fig.savefig(out / f"{name}.{ext}", transparent=True)

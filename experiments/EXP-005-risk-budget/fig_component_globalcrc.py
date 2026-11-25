@@ -1,15 +1,13 @@
-"""Figure 1 component: one national CRC, in the style of the 'decision dilemma' panel (rounded grey frame, black arrows,
-a filled tag under the chart).
-Step 1: the calibration data, the 15 earlier water years (1998-2012) of all regions pooled (schematic cards). Step 2 (SCHEMATIC
-curves, REAL level): floods missed against the alert level m, one grey curve per past year; black, their mean plus one imagined
-year with every flood missed, (sum L + 1)/(n + 1); the highest m where it stays at or below alpha is the one national level
-(m = 0.59 in water year 2013, REAL).
-Right (REAL, EXP-003 at alpha = 0.3, water years 2007-2018): the share of floods missed in each HydroBASINS level-3 region under
-that one level (grey at alpha, red above, blue below, values above 0.7 shown at 0.7: the scale of the flood results figure).
-The national average meets alpha (25%) while regions fail (Rio Grande 63%).
-Type follows the AAG graphics guidelines (text > 6 pt at final size, Arial, lines >= 0.3 pt).
-Output: components/c3_global_crc.{svg,pdf,tiff,png}. Run with PYTHONPATH=../../src."""
-import os
+"""Figure 1 component, panel c: standard CRC, one calibration for the whole territory.
+Step 1: the calibration data, the 15 earlier water years (1998-2012) of all regions pooled (cards).
+Step 2 (REAL since 2026-11-25, EXP-003/fig_extract_floods.csv; the earlier version drew schematic curves): grey, the share of
+each past year's floods that the rule misses against the alert level lambda (all regions pooled, 14,823 floods); black, the
+calibration risk (sum L + 1)/(n + 1); standard CRC takes the highest lambda where it stays at or below alpha (0.59 in water
+year 2013, asserted against the level of the analysis).
+Step 3 (REAL, EXP-003 at alpha = 0.3, water years 2007-2018): the share of floods missed in each HydroBASINS level-3 region under
+that one level (grey at alpha, red above, blue below, values above 0.7 shown at 0.7).
+Output: components/c3_global_crc.{svg,pdf,tiff,png}. Run with PYTHONPATH=../../src; an argument sets another output folder."""
+import os, sys
 from pathlib import Path
 import numpy as np, pandas as pd, geopandas as gpd
 import matplotlib as mpl, matplotlib.pyplot as plt
@@ -61,37 +59,34 @@ ax.plot(fx, fy, color="#4F8FC9", lw=1.0, zorder=9)
 ax.text(25, 14.5, f"{N_PAST} past years,\nall regions pooled", fontsize=8.5, ha="center", va="top", color=INK, linespacing=1.1)
 arrow((39, 29), (47, 29))
 
-# ---- step 2: calibrate one level (SCHEMATIC curves, REAL m) ----
+# ---- step 2: calibrate one level (REAL curves and level) ----
 ax.text(71, 48, "Calibrate one level", fontsize=10, ha="center", va="center", color=INK)
 ch = fig.add_axes([56 / W, 15.5 / H, 32 / W, 21 / H])
-mm = np.linspace(0.02, 8.0, 1600)                                      # wide grid: every curve reaches 1 within the view
-curves = []
-for k in range(N_PAST):                                               # one curve per past year: floods missed against m
-    c0, s0 = np.exp(rng.normal(np.log(M_NAT) + 0.35, 0.35)), rng.uniform(3.5, 6.0)   # 0 at low m, 1 (all missed) at high m
-    curves.append(1 / (1 + np.exp(-(np.log(mm) - np.log(c0)) * s0)))
-curves = np.array(curves)
-bold = (curves.sum(0) + 1.0) / (N_PAST + 1)                            # their mean plus one year with every flood missed
-shift = mm[np.argmax(bold > ALPHA)] / M_NAT                            # place the crossing at the real national m
-xm = mm / shift
+fl = pd.read_csv(EXP3 / "fig_extract_floods.csv")                      # r = highest forecast of the 1-3 evenings before / model 2-year flow
+fl = fl[(fl.wy >= 1998) & (fl.wy < 2013)]
+mm = np.geomspace(0.1, 2.0, 600)
+years = [np.sort(d.r.to_numpy()) for _, d in fl.groupby("wy")]
+curves = np.array([np.searchsorted(r_, mm, side="left") / len(r_) for r_ in years])      # missed when r < lambda
+assert len(curves) == N_PAST
+bold = (curves.sum(0) + 1.0) / (N_PAST + 1)
+assert abs(mm[bold <= ALPHA].max() - M_NAT) < 0.005
 for c in curves:
-    ch.plot(xm, c, color="#B5B5B5", lw=0.5)
-ch.plot(xm, bold, color=INK, lw=1.8)
+    ch.plot(mm, c, color="#B5B5B5", lw=0.5)
+ch.plot(mm, bold, color=INK, lw=1.8)
 ch.axhline(ALPHA, color=ALPHA_RED, lw=1.0, ls=(0, (3, 2)))
 ch.plot([M_NAT, M_NAT], [0, ALPHA], color=NAT, lw=1.2)
 ch.scatter([M_NAT], [ALPHA], s=24, color=NAT, zorder=4)
-ch.text(1.55, ALPHA - 0.02, "α", color=ALPHA_RED, fontsize=9.5, ha="right", va="top")
-ch.set_xlim(0.05, 1.6); ch.set_ylim(0, 1.05)
-ch.set_xticks([M_NAT]); ch.set_xticklabels([f"alert level m = {M_NAT:.2f}"], fontsize=8.5)
-ch.set_yticks([]); ch.tick_params(length=3, width=1.2)
+ch.text(1.9, ALPHA - 0.02, "α", color=ALPHA_RED, fontsize=9.5, ha="right", va="top")
+ch.set_xscale("log"); ch.set_xlim(0.1, 2); ch.set_ylim(0, 1.05)
+ch.set_xticks([M_NAT]); ch.set_xticklabels([f"alert level λ = {M_NAT:.2f}"], fontsize=8.5)
+ch.minorticks_off(); ch.set_yticks([]); ch.tick_params(length=3, width=1.2)
 for k in ("top", "right"):
     ch.spines[k].set_visible(False)
 for k in ("left", "bottom"):
     ch.spines[k].set_linewidth(1.6)
-ch.set_ylabel("risk = floods missed", fontsize=8.0, labelpad=2)
-ax.text(55, 43.2, "grey: risk in each past year", fontsize=7.5, color="#8A8A8A", ha="left", va="center")
-ax.text(55, 39.8, "black: expected risk + margin", fontsize=7.5, color=INK, ha="left", va="center")
+ch.set_ylabel("share of\nfloods missed", fontsize=8.0, labelpad=3, linespacing=1.1)
 box(52, 3.8, 38, 5.6, NAT, r=2.2, z=2)                                   # tag, as 'Uncalibrated' in the dilemma panel
-ax.text(71, 6.6, "Global CRC", fontsize=9.5, color="white", ha="center", va="center", zorder=3)
+ax.text(71, 6.6, "Standard CRC", fontsize=9.5, color="white", ha="center", va="center", zorder=3)
 arrow((92, 29), (99, 29))
 
 # ---- right: what the one level delivers, region by region (REAL) ----
@@ -124,7 +119,7 @@ top = fig.add_axes([0, 0, 1, 1], zorder=5); top.set_xlim(0, W); top.set_ylim(0, 
 top.plot([rx, 141], [ry, 18.5], color=BADC, lw=1.0)
 top.plot(rx, ry, marker="o", ms=2.5, color=BADC)
 
-out = HERE / "components"; out.mkdir(exist_ok=True)
+out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "components"; out.mkdir(exist_ok=True)
 for ext in ("svg", "pdf"):
     fig.savefig(out / f"c3_global_crc.{ext}", transparent=True)
 fig.savefig(out / "c3_global_crc.tiff", dpi=600, transparent=True, pil_kwargs={"compression": "tiff_lzw"})

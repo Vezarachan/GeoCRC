@@ -32,13 +32,13 @@ COL = {"Global CRC": M.C["pooled"], "RegimeCRC": M.C["regime"]}
 TABLE_EXTRA = []        # 2026-10-11: the paper keeps EXP-001/003/004 (authors' decision); trial cases archived
 
 
-def table():
+def table(src="alpha_sweep.csv", out="risk_budget_table.csv"):
     """Risk-budget table (R1, T6): per case, scheme and alpha: pooled risk (unit-weighted over acting units), worst-region
     risk, regions above alpha by point estimate, by 95% interval and by a one-sided t test with Holm (where the case's
     sweep provides it), certified / non-informative / deferred shares, and cost (the case's budget column plus decision
     units where available). r1 = True when the case's sweep has the R1 columns (all current cases)."""
     rows = []
-    for exp, name, fn in [(c[0], c[1], "alpha_sweep.csv") for c in CASES] + TABLE_EXTRA:
+    for exp, name, fn in [(c[0], c[1], src) for c in CASES] + TABLE_EXTRA:
         S = pd.read_csv(ROOT / "experiments" / exp / fn)
         r1 = "p_t_holm" in S
         for (sch, a), d in S.groupby(["scheme", "alpha"], sort=False):
@@ -61,26 +61,49 @@ def table():
                 row["lift"] = row["precision"] / (d.n_large.sum() / (d.small_fires.sum() + d.n_large.sum()))
             rows.append(row)
     T = pd.DataFrame(rows)
-    T.to_csv(HERE / "risk_budget_table.csv", index=False)
+    T.to_csv(HERE / out, index=False)
     return T
 
 
-def frontier(T, levels=(0.15, 0.2, 0.25, 0.3, 0.35, 0.4)):
-    """Matched-worst-region-risk frontier (R1 headline): for each case and scheme, the cost at which the worst region's
-    risk reaches each level, by linear interpolation of (worst, cost) over alpha (NaN outside the swept range)."""
+TOL = {"Flood alerts (LSTM)": 0.3, "Wildfire (XGBoost)": 0.25, "Earthquake (IPE)": 0.1}        # each case's own tolerance
+LEVELS = (0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4)
+
+
+def frontier(levels=LEVELS):
+    """Cost at equal protection of the worst region (R1 headline; R8 B). Each rule's tolerance is swept on a grid of step
+    0.005 (alpha_sweep_fine.csv of each case); at each level, the rule's cost is that of its CHEAPEST swept setting whose
+    worst region's mean loss is at or below the level. Nothing is interpolated (the pre-R8 version interpolated linearly
+    over the coarse grid; kept as frontier_R1_preR8.csv). Settings that defer half or more of the units (wildfire: any) are
+    left out.
+    Wildfire cost = small fires flagged / small fires, pooled over all areas and years (as the figures); flood = alert days
+    per basin-year, mean over region-years; earthquake = margin, mean over certified events. A rule with no swept setting
+    at a level has no row. The worst region's loss is the realised one, so the comparison is made in hindsight.
+    Outputs: risk_budget_fine.csv (every swept setting), equal_protection.csv (the chosen setting at each level),
+    frontier_R1.csv (its cost, rules in columns)."""
+    T = table("alpha_sweep_fine.csv", "risk_budget_fine.csv")
     rows = []
-    for (case, sch), d in T[T.r1].groupby(["case", "scheme"], sort=False):
-        d = d[d.deferred < 0.5].sort_values("worst")
+    for (case, sch), d in T.groupby(["case", "scheme"], sort=False):
+        wf = case.startswith("Wildfire")                                # its pooled share counts every fire: no deferral allowed
+        d = d[(d.deferred == 0 if wf else d.deferred < 0.5) & d.worst.notna()].sort_values("alpha").reset_index(drop=True)
+        cost = d.small_flagged_share if wf else d.cost
+        mono = bool((d.worst.diff().dropna() >= -1e-12).all())
         for lv in levels:
-            c = np.interp(lv, d.worst, d.cost, left=np.nan, right=np.nan) if len(d) > 1 else np.nan
-            rows.append(dict(case=case, scheme=sch, worst_level=lv, cost=c))
-    F = pd.DataFrame(rows).pivot_table(index=["case", "worst_level"], columns="scheme", values="cost")
+            ok = d.index[d.worst <= lv + 1e-12]
+            if len(ok) == 0:
+                continue
+            k = cost[ok].idxmin()
+            rows.append(dict(case=case, scheme=sch, worst_level=lv, alpha=d.alpha[k], worst=d.worst[k], cost=cost[k],
+                             deferred=d.deferred[k], non_informative=d.non_informative[k] if "non_informative" in d else np.nan,
+                             worst_monotone=mono, at_grid_end=bool(k == d.index[-1])))
+    E = pd.DataFrame(rows)
+    E.to_csv(HERE / "equal_protection.csv", index=False)
+    F = E.pivot_table(index=["case", "worst_level"], columns="scheme", values="cost")
     F.to_csv(HERE / "frontier_R1.csv")
-    return F
+    return E
 
 
 def main():
-    T = table(); frontier(T)                                         # table and frontier stay in step with the figure
+    T = table(); frontier()                                          # table and frontier stay in step with the figure
     fig = plt.figure(figsize=(M.DOUBLE, 5.6))
     gs = GridSpec(3, len(CASES), figure=fig, hspace=0.55, wspace=0.6)
     for j, (exp, name, loss, cost, regs) in enumerate(CASES):

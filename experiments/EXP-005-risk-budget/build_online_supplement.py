@@ -386,7 +386,7 @@ def frontier():
     for k, (case, other, desc) in cases.items():
         for _, x in F[F.case == k].iterrows():
             for col, rule in (("Global CRC", "Standard CRC"), ("RegimeCRC", "GeoCRC"), ("Regional plug-in", "Regional plug-in"), (other, "Other rule")):
-                if col:
+                if col and np.isfinite(x[col]):
                     rows.append(dict(case=case, worst=round(x.worst_level, 2), rule=rule, cost=r(x[col], 5), note=desc if rule == "Other rule" else rule))
     return pd.DataFrame(rows)
 
@@ -906,7 +906,7 @@ def frontier_chart(case, ytitle, fmt):
     rules = ["Standard CRC", "Regional plug-in", "GeoCRC"] + (["Other rule"] if case != "wildfire" else [])
     enc = rule_enc(rules)
     src = {"data": {"name": "frontier"}, "transform": [{"filter": f"datum.case == '{case}'"}, {"calculate": "datum.rule", "as": "series"}, OFF]}
-    x = {"field": "worst", "type": "quantitative", "title": "worst-region loss", "scale": {"domain": [0.14, 0.41], "nice": False}, "axis": {"grid": False}}
+    x = {"field": "worst", "type": "quantitative", "title": "worst-region loss", "scale": {"domain": [0.09, 0.41], "nice": False}, "axis": {"grid": False}}
     y = {"field": "cost", "type": "quantitative", "title": ytitle, "scale": {"zero": True}, "axis": {"grid": False}}
     tip = [{"field": "note", "title": "rule"}, {"field": "worst", "title": "worst-region loss"}, {"field": "cost", "format": fmt, "title": ytitle}]
     return unit(190, [{**src, "mark": {"type": "line", "strokeWidth": 1.8}, "encoding": {"x": x, "y": y, "stroke": enc["stroke"], "opacity": DIM}},
@@ -1079,7 +1079,7 @@ def tables(rows, summ, fr, P, X9, wf, fl, eq, Z, BR, SH, TT):
     out = []
     fmt = {"flood": "{:.0f}", "wildfire": "{:.2f}", "earthquake": "{:.2f}"}
     for case, c in CASES.items():
-        for lv in (0.2, 0.3):
+        for lv in sorted({0.2, 0.3, c["alpha"]}):
             d = fr[(fr.case == case) & np.isclose(fr.worst, lv)].set_index("rule").cost
             out.append([C(c["title"]), C(f"{lv:.2f}", lv)] + [C(fmt[case].format(d[k]), d[k]) if k in d else C("–", -1)
                                                              for k in ("Standard CRC", "GeoCRC", "Regional plug-in", "Other rule")])
@@ -1691,10 +1691,10 @@ def page_text(flood_key):
                           ("earthquake", "Earthquake intensity", tol("earthquake", "f4eq", eq_cap, "Figure O4.3"))])
     front_items = [(r, swatch("line", STY[k]["c"], STY[k]["fill"], None, STY[k]["w"], STY[k]["shape"]), r)
                    for r, k in (("Standard CRC", "national"), ("Regional plug-in", "plugin"), ("GeoCRC", "geo"), ("Other rule", "bias"))]
-    fig_front = figure("Figure O4.4", "At equal protection of the worst region, GeoCRC costs less than standard CRC. For each rule, the tolerance is varied until "
-                       "the worst region's mean loss reaches the level on the horizontal axis. The cost at that point is read off by linear interpolation "
-                       "over the tolerance sweep. Other rule: a persistence forecast with GeoCRC (flood) and a regional bias correction with standard CRC "
-                       "(earthquake). The values at 0.20 and 0.30 are those of Table O4.2.",
+    fig_front = figure("Figure O4.4", "At equal protection of the worst region, GeoCRC costs less than standard CRC. For each rule, the tolerance is swept in "
+                       "steps of 0.005. The cost is that of the cheapest swept setting whose worst region's mean loss is at or below the level on the "
+                       "horizontal axis; nothing is interpolated. Other rule: a persistence forecast with GeoCRC (flood) and a regional bias correction with standard CRC "
+                       "(earthquake). Table O4.2 gives the values at 0.20, at 0.30 and at the tolerance of each case.",
                        panel("a", "Flood alerts", "c4_flood", "c4") + panel("b", "Wildfire flags", "c4_wildfire", "c4") +
                        panel("c", "Earthquake intensity", "c4_earthquake", "c4"), cls="row3").replace("<figcaption>", legend("c4", front_items) + "<figcaption>", 1)
     rule3 = [(r, swatch("line", STY[k]["c"], STY[k]["fill"], None, 1.4, STY[k]["shape"]), r)
@@ -1786,9 +1786,10 @@ def page_text(flood_key):
                        "units that were deferred or non-informative (certified only at the most cautious setting). Cost: alert days per basin-year (flood), "
                        "share of small fires flagged (wildfire), margin in MMI units (earthquake)."),
         o4b=table_block("t_o4b", "Table O4.2", "At equal protection of the worst region, GeoCRC costs less than standard CRC. For each rule, the tolerance is "
-                        "varied until the worst region's mean loss reaches the given level. The cost at that point is read off by linear interpolation "
-                        "over the tolerance sweep (Table O4.1). Other rule: a persistence forecast with GeoCRC (flood) and a regional bias correction with "
-                        "standard CRC (earthquake). Cost units as in Table O4.1."),
+                        "swept in steps of 0.005. The cost is that of the cheapest swept setting whose worst region's mean loss is at or below the given "
+                        "level; nothing is interpolated. Other rule: a persistence forecast with GeoCRC (flood) and a regional bias correction with "
+                        "standard CRC (earthquake). Costs: alert days per basin-year, "
+                        "share of all small fires flagged, and mean margin in MMI units."),
         o5a=table_block("t_o5a", "Table O5.1", "Every rule except GeoCRC leaves at least one area failing, including a fire-danger rule and a model recalibrated "
                         "per area. Wildfire case, α = 0.25, GACC-years 2015–2024. Fire-danger rule: a fire is flagged when its day-before Energy Release "
                         "Component (ERC) reaches the given percentile of its area's ERC at the fires of 1992–2001, in the style of NFDRS staffing levels. ERC "
@@ -1845,7 +1846,7 @@ def page_text(flood_key):
 </section>
 
 <section id="O2"><h2><span class="sn">O2</span> Regional failures at the main-text tolerances</h2>
-<p>Table O2.1 gives each region's mean loss at the main-text tolerance under standard CRC, GeoCRC and the regional plug-in. It underlies Figures 7 to 9 of the main text. The intervals resample the scored years, or the events in the earthquake case. The p values are those of the one-sided t test against α, adjusted across the regions of a case (Section <a href="#O3">O3</a>). Standard CRC fails in three flood regions, two wildfire areas and the CEUS. GeoCRC and the plug-in fail nowhere, but the plug-in's losses lie closer to α. Figures O2.1 to O2.3 show the same numbers and, with the tolerance selector, the regional losses at every other tolerance of Section <a href="#O4">O4</a>.</p>
+<p>Table O2.1 gives each region's mean loss at the main-text tolerance under standard CRC, GeoCRC and the regional plug-in. It underlies Figures 7 to 9 of the main text. The intervals resample the scored years, or the events in the earthquake case. The p values are those of the one-sided t test against α, adjusted across the regions of a case (Section <a href="#O3">O3</a>). Standard CRC fails in three flood regions, two wildfire areas and the CEUS. GeoCRC and the plug-in fail nowhere, but the plug-in's losses lie closer to α. On the 19 CEUS events that GeoCRC decides, the area issued intensity VI or more holds a mean of about 293,000 people per event (median about 60,000). Figures O2.1 to O2.3 show the same numbers and, with the tolerance selector, the regional losses at every other tolerance of Section <a href="#O4">O4</a>.</p>
 {o2}
 {t["o2"]}
 </section>
@@ -1864,7 +1865,7 @@ def page_text(flood_key):
 <p>The main text fixes one tolerance per case. Figures O4.1 to O4.3 and Table O4.1 repeat the comparison for tolerances from 0.05 to 0.5. Standard CRC has Holm-significant regional failures from α = 0.15 in the flood case, from 0.2 in the wildfire case and at every tolerance in the earthquake case. GeoCRC has none at any tolerance. At α = 0.05 the floor of 19 earlier units defers most flood and wildfire region-years. At α = 0.1, 31% of flood region-years are certified only by alerting every day. Another 2% are deferred, because a few regions have fewer than nine earlier years with floods.</p>
 {fig_tol}
 {t["o4"]}
-<p>At the same α, standard CRC can cost less only because it lets some regions fail. Table O4.2 and Figure O4.4 therefore compare the rules at equal protection of the worst region. At a worst-region loss of 0.30, standard CRC needs 101 alert days per flood basin-year against 19 for GeoCRC. It flags 55% of small fires against 41%, and adds an earthquake margin of 1.41 MMI units against 0.65.</p>
+<p>At the same α, standard CRC can cost less only because it lets some regions fail. Table O4.2 and Figure O4.4 therefore compare the rules at equal protection of the worst region. Each rule's tolerance is swept in steps of 0.005. At each level, its cost is that of the cheapest swept setting whose worst region has a mean loss at or below the level, and nothing is interpolated. At the tolerance of each case, standard CRC needs 71 alert days per flood basin-year against 18 for GeoCRC. It flags 51% of small fires against 42%, and adds an earthquake margin of 2.07 MMI units against 1.18. Standard CRC reaches this only at much stricter tolerances of its own: 0.13 for floods, 0.19 for wildfire and 0.035 for earthquakes. With region-years instead of years as units, it needs 68 flood alert days. The regional plug-in reaches the same protection at about the cost of GeoCRC. For earthquakes, a regional bias correction followed by standard CRC needs a smaller margin than either (0.87). The worst region's loss grows with the tolerance for wildfire and earthquakes. For floods, standard CRC and GeoCRC dip by at most 0.007 at strict tolerances, where some years are deferred. The comparison uses realised losses, so it is made in hindsight and describes the scored years. For wildfire the cost is the share of all small fires flagged, as in Figure 8 of the main text. At a level of 0.10, standard CRC keeps the flood regions only by deferring a quarter of the years (206 days).</p>
 {fig_front}
 {t["o4b"]}
 </section>
@@ -1882,7 +1883,7 @@ def page_text(flood_key):
 
 <section id="O6"><h2><span class="sn">O6</span> Robustness to data and modelling choices</h2>
 {t["o6"]}
-<p><b>Flood.</b> (i) Static basin indices recomputed on the training years change the forecasts by a median 1.9% only. At α = 0.3 standard CRC still has three Holm-significant regions, and GeoCRC none (pooled 0.229, 18.5 alert days). (ii) Basin-years without observed flow (10% of scored basin-years) carry no floods but count in alert days. Dropping them leaves the losses and tests unchanged and raises alert days by 10–15% for both rules. (iii) The 2-year forecast level computed from out-of-sample forecasts of 1998–2006 is lower by a median factor 0.95; only the uncalibrated reference uses it directly. (iv) Merging flood runs less than seven days apart leaves the conclusions unchanged (GeoCRC: two regions above 0.3 by point estimate, none Holm-significant, 19.5 alert days). (v) With the 5-year flow as the flood level, floods are rarer and the units noisier. Standard CRC has six regions above 0.3 by point estimate, three of them Holm-significant (Rio Grande 0.70). GeoCRC has four above by point estimate and none significant (worst, Rio Grande 0.53), at 11.3 alert days per basin-year.</p>
+<p><b>Flood.</b> (i) Static basin indices recomputed on the training years change the forecasts by a median 1.9% only. At α = 0.3 standard CRC still has three Holm-significant regions, and GeoCRC none (pooled 0.229, 18.5 alert days). (ii) Basin-years without observed flow (10% of scored basin-years) carry no floods but count in alert days. Dropping them leaves the losses and tests unchanged and raises alert days by 10–15% for both rules. (iii) The 2-year forecast level computed from out-of-sample forecasts of 1998–2006 is lower by a median factor 0.95; only the uncalibrated reference uses it directly. (iv) Merging flood runs less than seven days apart leaves the conclusions unchanged (GeoCRC: two regions above 0.3 by point estimate, none Holm-significant, 19.5 alert days). (v) With the 5-year flow as the flood level, floods are rarer and the units noisier. Standard CRC has six regions above 0.3 by point estimate, three of them Holm-significant (Rio Grande 0.70). GeoCRC has four above by point estimate and none significant (worst, Rio Grande 0.53), at 11.3 alert days per basin-year. (vi) Pooling region-years instead of years into standard CRC gives it more units but does not protect more regions. The pooled loss is 0.295 against 0.257. Seven regions are above 0.3 by point estimate and four significantly, against five and three, the worst at 0.698 against 0.685, at 10.8 against 13.5 alert days.</p>
 <p><b>Wildfire.</b> The main model leaves out the reporting agency and the land owner, which describe how a fire entered the database rather than what is known at discovery. With them (AUC 0.778, α = 0.25), standard CRC had a pooled loss of 0.229 and failed significantly in the Eastern Area (0.327). GeoCRC had 0.220, with no area significantly above the tolerance. The regional plug-in failed in the Eastern Area at every tolerance. Without these features the plug-in failure disappears, while the failures of standard CRC remain (Northern California 0.357, Eastern Area 0.293).</p>
 <p><b>Earthquake.</b> A regional mean correction of the IPE, estimated time-forward from earlier events of the region, followed by standard CRC, gives 0.093 in the CEUS and 0.055 in the West. On the 19 CEUS events that GeoCRC certifies, it gives 0.057. Most of its CEUS loss comes from the four earliest CEUS events, which GeoCRC defers. Calibration in the main analysis starts in 2000, although events before 2007 may overlap the equation's fitting data. Such overlap can only make the western residuals, and hence the western margin, too small. Calibrating both regions only on events from 2007 on defers the first nine events of each region. GeoCRC then gives 0.055 in the West (main analysis 0.057; margin 1.06 against 1.04 MMI; VI miss 0.08 against 0.11) and 0.008 in the CEUS. Standard CRC still fails in the CEUS (0.233, Holm-significant) and holds the West (0.009). The central-eastern coefficients of the equation could not be checked against the original publication and are not used.</p>
 </section>
@@ -1897,7 +1898,7 @@ def page_text(flood_key):
 {zoning}
 {t["o7"]}
 <h3>Misses within regions</h3>
-<p>The promise of GeoCRC is regional, so parts of a region can fare worse than the region as a whole (Figure O7.2). Of the 1,190 basins with floods in 2007–2018, 29% missed more than 30% of their floods; among the 472 basins with at least ten floods, 27% did. The share of basins above the tolerance ranges from 20% in the Columbia to 53% in the Lower Mississippi (Table O7.2). A basin saw a median of eight floods, so many of these exceedances are noise, and the figure is descriptive rather than a test.</p>
+<p>The promise of GeoCRC is regional, so parts of a region can fare worse than the region as a whole (Figure O7.2). Of the 1,190 basins with floods in 2007–2018, 29% missed more than 30% of their floods; among the 472 basins with at least ten floods, 26% did. The share of basins above the tolerance ranges from 20% in the Columbia to 53% in the Lower Mississippi (Table O7.2). A basin saw a median of eight floods, so many of these exceedances are noise. If every basin missed floods independently at its region's pooled rate under GeoCRC, 23% of all basins and 17% of those with at least ten floods would exceed the tolerance by chance. With the region's mean yearly loss as the rate, these shares are 29% and 23%. Floods of one basin are not independent, so the true chance level is somewhat higher. Some variation within regions remains, and the figure is descriptive rather than a test.</p>
 {basins}
 {t["o7b"]}
 </section>

@@ -46,7 +46,7 @@ ALPHAS_R1 = (0.10,)         # main alpha for the earthquake case (C6 open for th
 # Atkinson & Wald (2007) IPE coefficients, MMI = c1 + c2 (M-6) + c3 (M-6)^2 + c4 log R + c5 R + c6 B + c7 M log R,
 # R = sqrt(D^2 + h^2), B = max(0, log10(R / 30)) as in fetch.ipe_aw07. California values as used since D001.
 # CEUS values: NOT VERIFIED against AW07 Table 1 (recalled; h = 17 km confirmed by Teng, Baker & Wald 2022). The paper is
-# not accessible (TUM has no SRL subscription, 2026-10-11), so the 'AW07 regional' control is off by default (AW07_CONTROL).
+# not accessible to us (2026-10-11), so the 'AW07 regional' control is off by default (AW07_CONTROL).
 AW07 = {"California": dict(c1=12.27, c2=2.270, c3=0.1304, c4=-1.30, c5=-0.0007070, c6=1.95, c7=-0.577, h=14.0),
         "CEUS": dict(c1=11.72, c2=2.36, c3=0.1155, c4=-0.44, c5=-0.002044, c6=2.31, c7=-0.479, h=17.0)}
 
